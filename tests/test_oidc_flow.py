@@ -137,8 +137,9 @@ class TestClientSecret(TransactionCase):
         )
         # Auto-generated secret must already be stored hashed.
         self.assertTrue(client.client_secret.startswith("sha256$"))
+        # The raw secret is shown once in the reveal dialog the action opens.
         action = client.action_generate_secret()
-        raw = action["params"]["message"].rsplit(" ", 1)[-1]
+        raw = self.env[action["res_model"]].browse(action["res_id"]).secret
         self.assertTrue(client.client_secret.startswith("sha256$"))
         self.assertNotIn(raw, client.client_secret)
         self.assertTrue(client.verify_secret(raw))
@@ -227,7 +228,7 @@ class TestIssuerConfig(TransactionCase):
             {"issuer": "https://idp.test/", "require_https": True}
         )
         settings.set_values()
-        param = self.env["ir.config_parameter"].sudo().get_param("odoo_oidc.issuer")
+        param = self.env["ir.config_parameter"].sudo().get_str("odoo_oidc.issuer")
         self.assertEqual(param, "https://idp.test")
 
     def test_settings_reject_http_issuer_when_https_required(self):
@@ -242,8 +243,8 @@ class TestOidcHttp(HttpCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env["ir.config_parameter"].sudo().set_param("odoo_oidc.require_https", "False")
-        cls.env["ir.config_parameter"].sudo().set_param("odoo_oidc.pkce_require_s256", "True")
+        cls.env["ir.config_parameter"].sudo().set_str("odoo_oidc.require_https", "False")
+        cls.env["ir.config_parameter"].sudo().set_str("odoo_oidc.pkce_require_s256", "True")
         cls.scope_openid = cls.env["auth_oidc.scope"].search([("name", "=", "openid")], limit=1)
         if not cls.scope_openid:
             cls.scope_openid = cls.env["auth_oidc.scope"].create(
@@ -364,6 +365,53 @@ class TestOidcHttp(HttpCase):
         )
         self.assertFalse(denied_response.json()["active"])
 
+    def test_all_scopes_claims_in_id_token_and_userinfo(self):
+        # Exercises every scope-to-claim branch, so a partner/user field that a
+        # new Odoo version drops surfaces here instead of as a 500 in production.
+        scopes = self.env["auth_oidc.scope"].search([])
+        self.assertGreaterEqual(len(scopes), 8)
+        self.client.write({"allowed_scopes": [(6, 0, scopes.ids)]})
+        self.env["auth_oidc.consent"].search([("client_id", "=", self.client.id)]).write(
+            {"scope_ids": [(6, 0, scopes.ids)]}
+        )
+        admin = self.env.ref("base.user_admin")
+        admin.partner_id.commercial_partner_id.write(
+            {"phone": "+49 9971 9951004", "street": "Teststr. 1", "city": "Cham", "zip": "93413", "ref": "K-1"}
+        )
+        self.authenticate("admin", "admin")
+        params = self._authorize_and_get_code(scope="%20".join(scopes.mapped("name")))
+        self.assertIn("code", params)
+        token_response = self.url_open(
+            "/oauth/token",
+            data={
+                "grant_type": "authorization_code",
+                "code": params["code"][0],
+                "redirect_uri": "https://app.local/callback",
+                "code_verifier": VALID_VERIFIER,
+                "client_id": "http-client",
+            },
+            allow_redirects=False,
+        )
+        self.assertEqual(token_response.status_code, 200)
+        payload = token_response.json()
+        segment = payload["id_token"].split(".")[1]
+        id_claims = json.loads(base64.urlsafe_b64decode(segment + "=" * (-len(segment) % 4)))
+        userinfo_response = self.url_open(
+            "/oauth/userinfo",
+            headers={"Authorization": f"Bearer {payload['access_token']}"},
+            allow_redirects=False,
+        )
+        self.assertEqual(userinfo_response.status_code, 200)
+        for claims in (id_claims, userinfo_response.json()):
+            self.assertEqual(claims["phone"], "+49 9971 9951004")
+            self.assertEqual(claims["street"], "Teststr. 1")
+            self.assertEqual(claims["city"], "Cham")
+            self.assertEqual(claims["zip"], "93413")
+            self.assertEqual(claims["partner_ref"], "K-1")
+            self.assertEqual(claims["company_id"], admin.partner_id.commercial_partner_id.id)
+            self.assertTrue(claims["groups"])
+            self.assertIn("lang", claims)
+
     def test_disallowed_scope_returns_invalid_scope(self):
         self.authenticate("admin", "admin")
         params = self._authorize_and_get_code(scope="profile")
@@ -388,6 +436,32 @@ class TestOidcHttp(HttpCase):
         # The GET alone must not have ended the session.
         check = self.url_open("/oauth/end_session", allow_redirects=False)
         self.assertIn("Sign out", check.text)
+
+    def test_consent_page_renders_client_and_custom_css(self):
+        # Guards the QWeb output of the consent page (directives were renamed
+        # between Odoo versions): client name, client id, scope names and the
+        # custom CSS must reach the browser, the CSS unescaped.
+        self.env["auth_oidc.consent"].search([("client_id", "=", self.client.id)]).unlink()
+        self.client.write({"auto_consent": False, "consent_css": ".card > .card-body { color: #123456; }"})
+        self.authenticate("admin", "admin")
+        challenge = _challenge_s256(VALID_VERIFIER)
+        response = self.url_open(
+            "/oauth/authorize?response_type=code&client_id=http-client"
+            "&redirect_uri=https%3A%2F%2Fapp.local%2Fcallback&scope=openid%20email"
+            f"&code_challenge={challenge}&code_challenge_method=S256&state=abc",
+            allow_redirects=False,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("HTTP Client", response.text)
+        self.assertIn("<code>http-client</code>", response.text)
+        self.assertIn(">openid</span>", response.text)
+        self.assertIn(".card > .card-body { color: #123456; }", response.text)
+
+    def test_logout_confirmation_shows_client_name(self):
+        self.authenticate("admin", "admin")
+        response = self.url_open("/oauth/end_session?client_id=http-client", allow_redirects=False)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("HTTP Client", response.text)
 
     def test_cors_exact_origin_only(self):
         registered_origin = "https://app.local"
@@ -419,8 +493,8 @@ class TestOidcHttp(HttpCase):
         # Discovery §4.3: published issuer must equal what clients configured, and
         # every advertised endpoint must live under it — regardless of web.base.url.
         icp = self.env["ir.config_parameter"].sudo()
-        icp.set_param("odoo_oidc.issuer", "https://idp.test")
-        icp.set_param("web.base.url", "http://rewritten-by-admin-login.test")
+        icp.set_str("odoo_oidc.issuer", "https://idp.test")
+        icp.set_str("web.base.url", "http://rewritten-by-admin-login.test")
         doc = self._discovery()
         self.assertEqual(doc["issuer"], "https://idp.test")
         for key in (
@@ -431,8 +505,8 @@ class TestOidcHttp(HttpCase):
 
     def test_discovery_falls_back_to_web_base_url(self):
         icp = self.env["ir.config_parameter"].sudo()
-        icp.set_param("odoo_oidc.issuer", False)
-        icp.set_param("web.base.url", "https://fallback.test")
+        icp.set_str("odoo_oidc.issuer", False)
+        icp.set_str("web.base.url", "https://fallback.test")
         doc = self._discovery()
         self.assertEqual(doc["issuer"], "https://fallback.test")
         self.assertEqual(doc["token_endpoint"], "https://fallback.test/oauth/token")
@@ -440,7 +514,7 @@ class TestOidcHttp(HttpCase):
     def test_id_token_iss_matches_configured_issuer(self):
         # OIDC Core §2 + Discovery §4.3: the iss claim must be the same value the
         # discovery document publishes, so relying parties can validate it.
-        self.env["ir.config_parameter"].sudo().set_param("odoo_oidc.issuer", "https://idp.test")
+        self.env["ir.config_parameter"].sudo().set_str("odoo_oidc.issuer", "https://idp.test")
         self.authenticate("admin", "admin")
         code = self._authorize_and_get_code()["code"][0]
         payload = self.url_open(

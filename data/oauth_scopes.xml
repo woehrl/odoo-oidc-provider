@@ -18,7 +18,7 @@
     </record>
     <record id="auth_oidc_scope_phone" model="auth_oidc.scope">
         <field name="name">phone</field>
-        <field name="description">Expose phone and mobile numbers.</field>
+        <field name="description">Expose the phone number.</field>
     </record>
     <record id="auth_oidc_scope_org" model="auth_oidc.scope">
         <field name="name">org</field>

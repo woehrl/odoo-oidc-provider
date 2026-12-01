@@ -1,0 +1,11 @@
+id,name,model_id,group_id/id,operation,domain
+access_auth_oidc_client,auth_oidc.client,auth_oidc.client,base.group_system,crud,
+access_auth_oidc_scope,auth_oidc.scope,auth_oidc.scope,base.group_system,crud,
+access_auth_oidc_token,auth_oidc.token,auth_oidc.token,base.group_system,rd,
+access_auth_oidc_code,auth_oidc.authorization_code,auth_oidc.authorization_code,base.group_system,crud,
+access_auth_oidc_consent,auth_oidc.consent,auth_oidc.consent,base.group_system,crud,
+access_auth_oidc_key,auth_oidc.key,auth_oidc.key,base.group_system,crud,
+access_auth_oidc_event,auth_oidc.event,auth_oidc.event,base.group_system,crud,
+access_auth_oidc_dashboard,auth_oidc.dashboard,auth_oidc.dashboard,base.group_system,crud,
+access_auth_oidc_rate_limit,auth_oidc.rate_limit,auth_oidc.rate_limit,base.group_system,crud,
+access_auth_oidc_secret_reveal,auth_oidc.secret_reveal,auth_oidc.secret_reveal,base.group_system,crud,

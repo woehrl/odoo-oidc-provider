@@ -53,9 +53,10 @@ class OAuthKey(models.Model):
     active = fields.Boolean(default=True)
     expires_at = fields.Datetime()
 
-    _sql_constraints = [
-        ("auth_oidc_kid_unique", "unique(kid)", "Key ID must be unique."),
-    ]
+    _auth_oidc_kid_unique = models.Constraint(
+        "unique(kid)",
+        "Key ID must be unique.",
+    )
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -208,9 +209,10 @@ class OAuthAuthorizationCode(models.Model):
     expires_at = fields.Datetime(required=True)
     used = fields.Boolean(default=False)
 
-    _sql_constraints = [
-        ("auth_oidc_code_unique", "unique(code)", "Authorization code must be unique."),
-    ]
+    _auth_oidc_code_unique = models.Constraint(
+        "unique(code)",
+        "Authorization code must be unique.",
+    )
 
     def _compute_code_value(self):
         """Expose the raw code via context after creation without persisting it."""
@@ -305,13 +307,10 @@ class OAuthConsent(models.Model):
     granted = fields.Boolean(default=True)
     granted_at = fields.Datetime(default=lambda self: fields.Datetime.now())
 
-    _sql_constraints = [
-        (
-            "auth_oidc_consent_unique",
-            "unique(user_id, client_id)",
-            "A consent per user/client already exists.",
-        ),
-    ]
+    _auth_oidc_consent_unique = models.Constraint(
+        "unique(user_id, client_id)",
+        "A consent per user/client already exists.",
+    )
 
     def covers_scopes(self, requested_scopes):
         self.ensure_one()

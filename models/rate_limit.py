@@ -14,9 +14,10 @@ class OAuthRateLimit(models.Model):
     window_start = fields.Datetime(required=True, index=True)
     count = fields.Integer(default=0)
 
-    _sql_constraints = [
-        ("auth_oidc_rate_limit_key_window_unique", "unique(key, window_start)", "Rate limit window already exists."),
-    ]
+    _auth_oidc_rate_limit_key_window_unique = models.Constraint(
+        "unique(key, window_start)",
+        "Rate limit window already exists.",
+    )
 
     @api.model
     def register_hit(self, key, limit, window_seconds):

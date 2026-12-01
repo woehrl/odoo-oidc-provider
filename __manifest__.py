@@ -2,7 +2,7 @@
     "name": "Odoo OIDC Provider",
     "summary": "Use Odoo as an OAuth2 / OpenID Connect Identity Provider",
     "icon": "/odoo_oidc_provider/static/description/icon.png",
-    "version": "18.0.1.2.0",
+    "version": "20.0.1.0.0",
     "author": "Florian Wöhrl <fw@woehrl.biz>",
     "license": "LGPL-3",
     "category": "Authentication",
@@ -11,7 +11,7 @@
         "python": ["PyJWT", "cryptography"],
     },
     "data": [
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "data/oauth_scopes.xml",
         "views/consent_templates.xml",
         "data/cron.xml",
