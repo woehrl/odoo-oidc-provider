@@ -96,6 +96,7 @@ System parameters set via `ir.config_parameter`:
 - `odoo_oidc.issuer` (stable https issuer URL; falls back to `web.base.url` when empty)
 - `odoo_oidc.require_https` (default True)
 - `odoo_oidc.pkce_require_s256` (default True)
+  - Both are on while the parameter is missing; `set_values()` stores an explicit `False` when switched off, because Odoo deletes the parameter of a Boolean saved as False (`DEFAULT_ON_SETTINGS` in `models/settings.py`)
 - `odoo_oidc.allow_all_scopes_when_unset` (default False)
 - `odoo_oidc.consent_css` (global consent page CSS)
 - `odoo_oidc.rate_limit.<endpoint>.limit` / `.window` (authorize/token/userinfo/introspect/revoke)
