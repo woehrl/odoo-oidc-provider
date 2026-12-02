@@ -158,7 +158,7 @@ Query `auth_oidc.event` (Security → Events in admin UI) — all operations are
 
 ## Odoo 19 notes (what the port from 18.0 changed)
 
-This branch is the `20.0` port minus what only Odoo 20 needs. **It has not been installed or tested on Odoo 19 yet** — it was checked against the Odoo 19.0 sources only. Run the test suite on Odoo 19 before relying on it.
+This branch is the `20.0` port minus what only Odoo 20 needs. The module installs on Odoo 19.0 and its 28 tests pass there (official `odoo:19.0` image plus `PyJWT`, 2026-12-02).
 
 - `_sql_constraints` → `models.Constraint` attributes (19.0 ignores `_sql_constraints` with a warning). The attribute names are `_<old constraint name>`, so the database constraint names are unchanged (no migration needed).
 - `groups` claim: read from `user.all_group_ids` (explicit + implied groups, same semantics as `groups_id` up to 18.0; `groups_id` no longer exists). **The group display names themselves changed in Odoo 19** (e.g. `Administration / Settings` → `Role / Administrator`); relying parties that map group names must be re-checked after an upgrade.
