@@ -147,9 +147,11 @@ System parameters set via `ir.config_parameter`:
 
 ### Testing
 ```
-odoo-bin -c odoo.conf -u odoo_oidc_provider --test-enable --stop-after-init
+odoo-bin -c odoo.conf -i odoo_oidc_provider --test-enable --test-tags /odoo_oidc_provider --stop-after-init
 ```
-Test file: `tests/test_oidc_flow.py`
+Test file: `tests/test_oidc_flow.py`. It must be imported in `tests/__init__.py`, otherwise Odoo runs **zero** tests without any error. Check the log for `odoo_oidc_provider: N tests` — `N` must not be 0.
+
+The Odoo Docker images do not ship `PyJWT`; install it before running the module there.
 
 ### Monitor audit events
 Query `auth_oidc.event` (Security → Events in admin UI) — all operations are logged with IP and User-Agent.
