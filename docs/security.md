@@ -139,6 +139,10 @@ Serve all endpoints over HTTPS; set Strict-Transport-Security on the reverse pro
 application level. Odoo must be run behind a proxy that sets `X-Forwarded-Proto: https`
 with `proxy_mode = True` in `odoo.conf`.
 
+`odoo_oidc.require_https` and `odoo_oidc.pkce_require_s256` are on whenever the
+parameter is missing. Switching one off in the settings stores the explicit value
+`False`; deleting the parameter switches it back on.
+
 ## Hardening TODOs
 
 - Consider PKCE enforcement for confidential clients as well (currently optional).

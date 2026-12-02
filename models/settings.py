@@ -23,6 +23,13 @@ def issuer_problem(issuer, require_https=True):
     return None
 
 
+# Boolean settings that are on unless switched off. Odoo deletes a system
+# parameter when its Boolean setting is saved as False, and a missing parameter
+# means "on" for these (field default here, fallback in the controller), so
+# switching one off would not stick. set_values() stores an explicit "False".
+DEFAULT_ON_SETTINGS = ("require_https", "pkce_require_s256")
+
+
 class AuthOidcSettings(models.TransientModel):
     _inherit = "res.config.settings"
 
@@ -122,4 +129,10 @@ class AuthOidcSettings(models.TransientModel):
                 problem = issuer_problem(rec.issuer, require_https=rec.require_https)
                 if problem:
                     raise ValidationError(_("Invalid Issuer URL: %s", problem))
-        return super().set_values()
+        result = super().set_values()
+        icp = self.env["ir.config_parameter"].sudo()
+        for rec in self:
+            for name in DEFAULT_ON_SETTINGS:
+                if not rec[name]:
+                    icp.set_param(self._fields[name].config_parameter, "False")
+        return result

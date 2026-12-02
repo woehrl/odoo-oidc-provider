@@ -238,6 +238,42 @@ class TestIssuerConfig(TransactionCase):
             settings.set_values()
 
 
+@tagged("post_install", "-at_install")
+class TestDefaultOnSettings(TransactionCase):
+    """Settings that are on by default must stay off once switched off: Odoo
+    deletes the parameter of a Boolean saved as False, and a missing parameter
+    means "on" for these."""
+
+    def _save(self, **values):
+        self.env["res.config.settings"].create(values).set_values()
+
+    def _shown(self, name):
+        return self.env["res.config.settings"].default_get([name])[name]
+
+    def test_switching_off_sticks(self):
+        icp = self.env["ir.config_parameter"].sudo()
+        icp.set_param("odoo_oidc.issuer", False)
+        for name, key in (
+            ("require_https", "odoo_oidc.require_https"),
+            ("pkce_require_s256", "odoo_oidc.pkce_require_s256"),
+        ):
+            icp.set_param(key, False)
+            self.assertTrue(self._shown(name), "on while the parameter is missing")
+
+            self._save(**{name: False})
+            # "False" is the value the controller reads as off (see TestOidcHttp).
+            self.assertEqual(icp.get_param(key), "False")
+            self.assertFalse(self._shown(name))
+
+            self._save()  # saving the form again without touching the switch
+            self.assertEqual(icp.get_param(key), "False")
+            self.assertFalse(self._shown(name))
+
+            self._save(**{name: True})
+            self.assertEqual(icp.get_param(key), "True")
+            self.assertTrue(self._shown(name))
+
+
 class TestOidcHttp(HttpCase):
     @classmethod
     def setUpClass(cls):
