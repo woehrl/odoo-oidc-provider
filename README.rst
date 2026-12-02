@@ -2,7 +2,7 @@ Odoo OIDC Provider
 ==================
 
 Odoo module that turns Odoo into an OpenID Connect / OAuth2 Identity Provider.
-Target versions: Odoo 18+ (Community and Enterprise). Status: experimental.
+Target version of this branch: Odoo 19.0 (Community and Enterprise); use branch ``18.0`` for Odoo 18 and ``20.0`` for Odoo 20. Status: experimental.
 
 Installation
 ------------

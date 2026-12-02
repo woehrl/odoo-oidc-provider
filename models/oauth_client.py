@@ -55,9 +55,10 @@ class OAuthClient(models.Model):
     )
     active = fields.Boolean(default=True)
 
-    _sql_constraints = [
-        ("client_id_unique", "unique(client_id)", "Client ID must be unique."),
-    ]
+    _client_id_unique = models.Constraint(
+        "unique(client_id)",
+        "Client ID must be unique.",
+    )
 
     @api.onchange("allow_public_spa")
     def _onchange_allow_public_spa(self):

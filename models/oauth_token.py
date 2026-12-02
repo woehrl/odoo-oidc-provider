@@ -13,9 +13,10 @@ class OAuthScope(models.Model):
     description = fields.Text()
     active = fields.Boolean(default=True)
 
-    _sql_constraints = [
-        ("auth_oidc_scope_name_unique", "unique(name)", "Scope name must be unique."),
-    ]
+    _auth_oidc_scope_name_unique = models.Constraint(
+        "unique(name)",
+        "Scope name must be unique.",
+    )
 
 
 class OAuthToken(models.Model):
@@ -59,9 +60,10 @@ class OAuthToken(models.Model):
         "tokens when a code replay is detected (RFC 6749 §4.1.2).",
     )
 
-    _sql_constraints = [
-        ("auth_oidc_token_unique", "unique(token)", "Token value must be unique."),
-    ]
+    _auth_oidc_token_unique = models.Constraint(
+        "unique(token)",
+        "Token value must be unique.",
+    )
 
     def _compute_token_value(self):
         """Expose raw token via context after creation without persisting it."""

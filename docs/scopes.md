@@ -32,8 +32,14 @@ Userinfo:
 | `org` | `company_id`, `company_name`, `company_vat`, `company_registry`, `company_country`, `company_city`, `company_zip`, `company_street`, `company_street2`, `company_phone`, `partner_id`, `partner_ref` | Same as ID Token |
 | `groups` | `groups` (list of group display names) | `groups` |
 | `address` | `street`, `street2`, `city`, `zip`, `state`, `country` | Same as ID Token |
-| `phone` | `phone`, `mobile` | Same as ID Token |
+| `phone` | `phone` | Same as ID Token |
 | `preferences` | `lang`, `tz` | Same as ID Token |
+
+Changes in the Odoo 19.0 branch compared with 18.0:
+
+- `mobile` is no longer emitted: `res.partner.mobile` was removed in Odoo 19.0, a contact has a single `phone`.
+- `company_registry` is still emitted here; Odoo 20.0 removes the field, so the `20.0` branch drops the claim.
+- `groups` still lists the display names of all (explicit and implied) groups, but Odoo renamed and regrouped its groups in 19.0 (for example `Administration / Settings` became `Role / Administrator`). Relying parties that evaluate group names need to be adjusted.
 
 Notes:
 - Organization and address fields are sourced from the user’s commercial

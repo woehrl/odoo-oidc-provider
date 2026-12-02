@@ -2,12 +2,14 @@
 <odoo>
     <template id="consent_page" name="OIDC Consent">
         <t t-call="web.layout">
-            <t t-set="global_css" t-value="request.env['ir.config_parameter'].sudo().get_param('odoo_oidc.consent_css', '')"/>
+            <!-- global_css/client_css are passed as Markup by the controller:
+                 CSS must reach the browser unescaped (">" selectors). Both
+                 values are editable by base.group_system only. -->
             <t t-if="global_css">
-                <style t-raw="global_css"/>
+                <style t-out="global_css"/>
             </t>
-            <t t-if="client.consent_css">
-                <style t-raw="client.consent_css"/>
+            <t t-if="client_css">
+                <style t-out="client_css"/>
             </t>
 
             <div class="oe_structure">
@@ -27,13 +29,13 @@
                             <!-- Application info -->
                             <div class="text-center mb-4">
                                 <p class="fs-5 mb-1">
-                                    <strong t-esc="client.name"/>
+                                    <strong t-out="client.name"/>
                                 </p>
                                 <p class="text-muted small mb-0">
                                     is requesting access to your account
                                 </p>
                                 <p class="text-muted" style="font-size: 0.8rem;">
-                                    Client ID: <code t-esc="client.client_id"/>
+                                    Client ID: <code t-out="client.client_id"/>
                                 </p>
                             </div>
 
@@ -45,10 +47,10 @@
                                         <li class="list-group-item px-0 py-2 d-flex align-items-start border-0 border-bottom">
                                             <i class="fa fa-check-circle text-success mt-1 me-3" style="flex-shrink: 0;"/>
                                             <div>
-                                                <span class="fw-semibold" t-esc="scope.name"/>
+                                                <span class="fw-semibold" t-out="scope.name"/>
                                                 <t t-if="scope.description">
                                                     <span class="text-muted"> — </span>
-                                                    <span class="text-muted" t-esc="scope.description"/>
+                                                    <span class="text-muted" t-out="scope.description"/>
                                                 </t>
                                             </div>
                                         </li>
@@ -104,7 +106,7 @@
                         <div class="card-body p-4">
                             <div class="text-center mb-4">
                                 <t t-if="client">
-                                    <p class="fs-5 mb-1"><strong t-esc="client.name"/></p>
+                                    <p class="fs-5 mb-1"><strong t-out="client.name"/></p>
                                     <p class="text-muted small mb-0">is asking to end your session.</p>
                                 </t>
                                 <t t-else="">

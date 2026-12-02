@@ -5,6 +5,8 @@ import logging
 from datetime import datetime, timezone
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
+from markupsafe import Markup
+
 from odoo import http, fields
 from odoo.http import request
 
@@ -211,6 +213,18 @@ def _require_https():
     return None
 
 
+def _trusted_css(value):
+    """Wrap admin-defined consent-page CSS so QWeb emits it unescaped.
+
+    The browser does not decode entities inside <style>, so escaped CSS
+    (">" combinators, quotes) would be broken. Up to Odoo 18 the template used
+    t-raw for this; that directive is deprecated in 19.0 and gone in 20.0, and
+    t-out escapes plain strings. Both sources (odoo_oidc.consent_css,
+    client.consent_css) are writable by base.group_system only, hence trusted.
+    """
+    return Markup(value or "")  # noqa: S704  # nosec B704
+
+
 def _bool_param(name, default=False):
     """Retrieve a boolean system parameter from ir.config_parameter."""
     val = request.env["ir.config_parameter"].sudo().get_param(name)
@@ -347,7 +361,7 @@ class OidcController(http.Controller):
                 # address
                 "street", "street2", "city", "zip", "state", "country",
                 # phone
-                "phone", "mobile",
+                "phone",
                 # preferences
                 "lang", "tz",
                 # org
@@ -396,12 +410,15 @@ class OidcController(http.Controller):
         return _json_response({"keys": keys}, headers=_cors_public_headers())
 
     def _render_consent(self, client, scopes, params):
+        global_css = request.env["ir.config_parameter"].sudo().get_param("odoo_oidc.consent_css")
         return request.render(
             "odoo_oidc_provider.consent_page",
             {
                 "client": client,
                 "scopes": scopes,
                 "params": params,
+                "global_css": _trusted_css(global_css),
+                "client_css": _trusted_css(client.consent_css),
             },
         )
 
@@ -632,7 +649,7 @@ class OidcController(http.Controller):
                 if partner.ref:
                     claims["partner_ref"] = partner.ref
         if "groups" in scope_names:
-            group_names = user.groups_id.mapped("display_name")
+            group_names = user.all_group_ids.mapped("display_name")
             if group_names:
                 claims["groups"] = group_names
         if "address" in scope_names and commercial_partner:
@@ -653,10 +670,6 @@ class OidcController(http.Controller):
                 claims["phone"] = commercial_partner.phone
             elif user.phone:
                 claims["phone"] = user.phone
-            if commercial_partner and commercial_partner.mobile:
-                claims["mobile"] = commercial_partner.mobile
-            elif user.mobile:
-                claims["mobile"] = user.mobile
         if "preferences" in scope_names:
             if user.lang:
                 claims["lang"] = user.lang
@@ -974,7 +987,7 @@ class OidcController(http.Controller):
                     if partner.ref:
                         payload["partner_ref"] = partner.ref
             if "groups" in scopes:
-                group_names = user.groups_id.mapped("display_name")
+                group_names = user.all_group_ids.mapped("display_name")
                 if group_names:
                     payload["groups"] = group_names
             if "address" in scopes and commercial_partner:
@@ -995,10 +1008,6 @@ class OidcController(http.Controller):
                     payload["phone"] = commercial_partner.phone
                 elif user.phone:
                     payload["phone"] = user.phone
-                if commercial_partner and commercial_partner.mobile:
-                    payload["mobile"] = commercial_partner.mobile
-                elif user.mobile:
-                    payload["mobile"] = user.mobile
             if "preferences" in scopes:
                 if user.lang:
                     payload["lang"] = user.lang

@@ -32,7 +32,7 @@ If a finding reveals a convention the tools couldn't know, codify it in `pyproje
 
 ## Module Overview
 
-Odoo 18.0 module (`odoo_oidc_provider`) implementing a full **OpenID Connect (OIDC) and OAuth2 Identity Provider** for Odoo. Enables Odoo to act as an IdP for external applications — users authenticate with Odoo credentials to access third-party apps.
+Odoo 19.0 module (`odoo_oidc_provider`; this is branch `19.0`, Odoo 18 lives on `main`/`18.0`, Odoo 20 on `20.0`) implementing a full **OpenID Connect (OIDC) and OAuth2 Identity Provider** for Odoo. Enables Odoo to act as an IdP for external applications — users authenticate with Odoo credentials to access third-party apps.
 
 - **Python dependencies**: `PyJWT >=2.8.0`, `cryptography >=42.0.0`
 - **Odoo dependencies**: `base`, `web`, `auth_signup`
@@ -120,7 +120,7 @@ System parameters set via `ir.config_parameter`:
 
 ## Development Conventions
 
-- **Odoo version**: 18.0 — use modern XML view attributes (`invisible=`, `required=`, `readonly=` with Python expressions) not `modifiers=` JSON
+- **Odoo version**: 19.0 — use modern XML view attributes (`invisible=`, `required=`, `readonly=` with Python expressions) not `modifiers=` JSON
 - **Access control**: All OIDC models require `base.group_system`. Sensitive fields use additional `groups="base.group_system"` attribute
 - **Token security**: Never log or display raw token values. SHA-256 hashed at rest via `_hash_token()`
 - **Scopes**: Default-deny — clients must have explicit `allowed_scopes`, or `odoo_oidc.allow_all_scopes_when_unset` must be True
@@ -147,12 +147,25 @@ System parameters set via `ir.config_parameter`:
 
 ### Testing
 ```
-odoo-bin -c odoo.conf -u odoo_oidc_provider --test-enable --stop-after-init
+odoo-bin -c odoo.conf -i odoo_oidc_provider --test-enable --test-tags /odoo_oidc_provider --stop-after-init
 ```
-Test file: `tests/test_oidc_flow.py`
+Test file: `tests/test_oidc_flow.py`. It must be imported in `tests/__init__.py`, otherwise Odoo runs **zero** tests without any error (this is still the case on `main`/`18.0`). Check the log for `odoo_oidc_provider: N tests` — `N` must not be 0.
+
+The Odoo Docker images do not ship `PyJWT`; install it before running the module there.
 
 ### Monitor audit events
 Query `auth_oidc.event` (Security → Events in admin UI) — all operations are logged with IP and User-Agent.
+
+## Odoo 19 notes (what the port from 18.0 changed)
+
+This branch is the `20.0` port minus what only Odoo 20 needs. **It has not been installed or tested on Odoo 19 yet** — it was checked against the Odoo 19.0 sources only. Run the test suite on Odoo 19 before relying on it.
+
+- `_sql_constraints` → `models.Constraint` attributes (19.0 ignores `_sql_constraints` with a warning). The attribute names are `_<old constraint name>`, so the database constraint names are unchanged (no migration needed).
+- `groups` claim: read from `user.all_group_ids` (explicit + implied groups, same semantics as `groups_id` up to 18.0; `groups_id` no longer exists). **The group display names themselves changed in Odoo 19** (e.g. `Administration / Settings` → `Role / Administrator`); relying parties that map group names must be re-checked after an upgrade.
+- Claim removed because Odoo dropped the field: `mobile` (`res.partner.mobile`). `company_registry` is still there in 19.0 and still emitted.
+- QWeb: `t-esc` and `t-raw` are deprecated in 19.0 (warning per template) and silently ignored in 20.0. Use `t-out`; raw output needs a `Markup` value from Python (`_trusted_css()` for the consent-page CSS).
+- Search views: `<group>` takes no `expand`/`string` attributes. `ir.actions.act_window.target` has no `inline` value any more.
+- Unchanged from 18.0, unlike the `20.0` branch: `ir.config_parameter.get_param`/`set_param` and `security/ir.model.access.csv`.
 
 ## Authorization Code + PKCE Flow
 
