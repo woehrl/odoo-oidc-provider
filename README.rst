@@ -6,14 +6,16 @@ Target version of this branch: Odoo 19.0 (Community and Enterprise); use branch 
 
 Installation
 ------------
-- Place this repository in the Odoo addons_path (or pass via --addons-path).
+- Add the folder of this repository to the Odoo addons_path (or pass it via --addons-path).
+  The module ``odoo_oidc_provider`` is a subfolder of the repository.
 - Install requirements.txt (PyJWT for ID Tokens, cryptography for RSA generation).
 - Restart Odoo and update the apps list.
 - Install the Odoo OIDC Provider module.
 
 odoo.sh notes
 --------------
-- Add this repo as a custom addon in odoo.sh and enable requirements.txt.
+- Add this repo as a git submodule of the odoo.sh project (odoo.sh adds the folder to the
+  addons path by itself) and enable requirements.txt.
 - After deployment, log in to the instance and complete the configuration below.
 
 Configuration (post-install)

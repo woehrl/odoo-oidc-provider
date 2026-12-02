@@ -1,5 +1,6 @@
-# Tooling configuration only — this is an Odoo module, not a pip-installable
-# package. Runtime dependencies live in requirements.txt / __manifest__.py.
+# Tooling configuration only — this repository holds an Odoo module
+# (odoo_oidc_provider/), not a pip-installable package. Runtime dependencies
+# live in requirements.txt / odoo_oidc_provider/__manifest__.py.
 
 [tool.ruff]
 target-version = "py310"
@@ -25,7 +26,7 @@ ignore = [
 # Odoo manifests are a bare dict literal by convention
 "__manifest__.py" = ["B018"]
 # Test fixtures use hardcoded secrets and asserts by design
-"tests/*" = ["S101", "S105", "S106"]
+"**/tests/*" = ["S101", "S105", "S106"]
 
 [tool.bandit]
 exclude_dirs = ["tests", ".git"]
