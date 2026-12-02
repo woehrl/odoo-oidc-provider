@@ -38,29 +38,44 @@ Odoo 20.0 module (`odoo_oidc_provider`; this is branch `20.0`, the Odoo 18 line 
 - **Odoo dependencies**: `base`, `web`, `auth_signup`
 - **License**: LGPL-3
 
+## Repository Layout
+
+The repository root is an **addons directory**, not the module: the module lives in
+`odoo_oidc_provider/` (same layout as `odoo-saml-provider`). Add the root to Odoo's
+`addons_path`; as a git submodule of an Odoo.sh project the folder is added automatically.
+
+- Repository level: `README.md`, `README.rst`, `LICENSE`, `CLAUDE.md`, `docs/`, `pyproject.toml`,
+  `requirements.txt`, `.github/`. None of this is shipped inside the module.
+- Module: everything under `odoo_oidc_provider/`. The technical module name did not change, so
+  an installed database needs no migration when a checkout moves to this layout.
+- Module paths mentioned without the prefix elsewhere in this file and in `docs/`
+  (`controllers/main.py`, `data/oauth_scopes.xml`, `tests/__init__.py`, ...) are relative to
+  `odoo_oidc_provider/`.
+- Run the quality gate from the repository root.
+
 ## Key Files
 
 | File | Purpose |
 |------|---------|
-| `__manifest__.py` | Module metadata and dependencies |
+| `odoo_oidc_provider/__manifest__.py` | Module metadata and dependencies |
 | `pyproject.toml` | Tooling config only (ruff, bandit) — not a package definition |
 | `.github/workflows/ci.yml` | Quality gate: ruff, bandit, pip-audit |
-| `controllers/main.py` | All OIDC/OAuth2 HTTP endpoints (the bulk of the logic) |
-| `models/oauth_client.py` | `auth_oidc.client` — registered OAuth2 applications |
-| `models/oauth_token.py` | `auth_oidc.scope`, `auth_oidc.token` — scopes and hashed tokens |
-| `models/oauth_authorization.py` | `auth_oidc.key`, `auth_oidc.authorization_code`, `auth_oidc.consent`, `auth_oidc.event` |
-| `models/rate_limit.py` | `auth_oidc.rate_limit` — per-IP/endpoint sliding window buckets |
-| `models/settings.py` | `res.config.settings` extension — all OIDC system parameters |
-| `models/dashboard.py` | `auth_oidc.dashboard` — transient admin overview model |
-| `views/oidc_views.xml` | Admin UI: all forms, lists, menus, actions |
-| `views/consent_templates.xml` | User-facing consent page (QWeb template) |
-| `data/oauth_scopes.xml` | Seed data: 8 default scopes (openid, profile, email, ...) |
-| `data/cron.xml` | Cleanup crons (run every 30 min) |
-| `security/ir.access.csv` | Access control (Odoo 20 `ir.access` format: `id,name,model_id,group_id/id,operation,domain`) — all OIDC models require `base.group_system` |
+| `odoo_oidc_provider/controllers/main.py` | All OIDC/OAuth2 HTTP endpoints (the bulk of the logic) |
+| `odoo_oidc_provider/models/oauth_client.py` | `auth_oidc.client` — registered OAuth2 applications |
+| `odoo_oidc_provider/models/oauth_token.py` | `auth_oidc.scope`, `auth_oidc.token` — scopes and hashed tokens |
+| `odoo_oidc_provider/models/oauth_authorization.py` | `auth_oidc.key`, `auth_oidc.authorization_code`, `auth_oidc.consent`, `auth_oidc.event` |
+| `odoo_oidc_provider/models/rate_limit.py` | `auth_oidc.rate_limit` — per-IP/endpoint sliding window buckets |
+| `odoo_oidc_provider/models/settings.py` | `res.config.settings` extension — all OIDC system parameters |
+| `odoo_oidc_provider/models/dashboard.py` | `auth_oidc.dashboard` — transient admin overview model |
+| `odoo_oidc_provider/views/oidc_views.xml` | Admin UI: all forms, lists, menus, actions |
+| `odoo_oidc_provider/views/consent_templates.xml` | User-facing consent page (QWeb template) |
+| `odoo_oidc_provider/data/oauth_scopes.xml` | Seed data: 8 default scopes (openid, profile, email, ...) |
+| `odoo_oidc_provider/data/cron.xml` | Cleanup crons (run every 30 min) |
+| `odoo_oidc_provider/security/ir.access.csv` | Access control (Odoo 20 `ir.access` format: `id,name,model_id,group_id/id,operation,domain`) — all OIDC models require `base.group_system` |
 | `docs/architecture.md` | Architecture overview and flow diagrams |
 | `docs/security.md` | Security best practices |
 | `docs/scopes.md` | Scope-to-claim mapping reference |
-| `tests/test_oidc_flow.py` | Test suite |
+| `odoo_oidc_provider/tests/test_oidc_flow.py` | Test suite |
 
 ## Data Models
 
