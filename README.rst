@@ -8,7 +8,7 @@ Installation
 ------------
 - Add the folder of this repository to the Odoo addons_path (or pass it via --addons-path).
   The module ``odoo_oidc_provider`` is a subfolder of the repository.
-- Install requirements.txt (PyJWT for ID Tokens, cryptography for RSA generation).
+- Install requirements.txt (PyJWT for ID Tokens). cryptography (RSA key generation) comes with Odoo.
 - Restart Odoo and update the apps list.
 - Install the Odoo OIDC Provider module.
 
@@ -59,7 +59,7 @@ Hardened rollout checklist
 - Keep PKCE with S256 required; public clients must not send secrets.
 - Rate-limit public endpoints (system params above) and monitor `auth_oidc.event` for anomalies.
 - Tokens are hashed at rest; still limit database access and add IP/device binding if required.
-- Ensure `PyJWT` and `cryptography` are available (declared in requirements.txt / external_dependencies).
+- Ensure `PyJWT` and `cryptography` are available (PyJWT via requirements.txt, cryptography with Odoo; both are declared as external_dependencies).
 
 Admin Dashboard
 ---------------
