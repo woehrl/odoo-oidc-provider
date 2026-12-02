@@ -34,7 +34,7 @@ If a finding reveals a convention the tools couldn't know, codify it in `pyproje
 
 Odoo 19.0 module (`odoo_oidc_provider`; this is branch `19.0`, Odoo 18 lives on `main`/`18.0`, Odoo 20 on `20.0`) implementing a full **OpenID Connect (OIDC) and OAuth2 Identity Provider** for Odoo. Enables Odoo to act as an IdP for external applications — users authenticate with Odoo credentials to access third-party apps.
 
-- **Python dependencies**: `PyJWT >=2.8.0`, `cryptography >=42.0.0`
+- **Python dependencies**: `PyJWT >=2.8.0` (`requirements.txt`) and `cryptography` in the version Odoo itself ships (not listed in `requirements.txt`, see below)
 - **Odoo dependencies**: `base`, `web`, `auth_signup`
 - **License**: LGPL-3
 
@@ -52,6 +52,7 @@ The repository root is an **addons directory**, not the module: the module lives
   (`controllers/main.py`, `data/oauth_scopes.xml`, `tests/__init__.py`, ...) are relative to
   `odoo_oidc_provider/`.
 - Run the quality gate from the repository root.
+- `requirements.txt` in the repository root is **installed by Odoo.sh** with `pip install --user` when the repository is a submodule (it reads the file in every addons directory; while the root was the module itself the file was never read). List only packages Odoo does not ship. A `cryptography>=42` line made Odoo.sh install cryptography 51 next to the system pyOpenSSL: `AttributeError: module 'lib' has no attribute 'GEN_EMAIL'`, `Couldn't load module base`, the whole database down (staging, 2026-12-02).
 
 ## Key Files
 
