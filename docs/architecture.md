@@ -1,5 +1,7 @@
 # OIDC Provider Architecture
 
+File paths in this document are relative to the module folder `odoo_oidc_provider/`.
+
 ## Components
 
 - **Controllers** (`controllers/main.py`): Implements all OIDC / OAuth2 endpoints.
