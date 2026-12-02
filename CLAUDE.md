@@ -149,7 +149,7 @@ System parameters set via `ir.config_parameter`:
 ```
 odoo-bin -c odoo.conf -i odoo_oidc_provider --test-enable --test-tags /odoo_oidc_provider --stop-after-init
 ```
-Test file: `tests/test_oidc_flow.py`. It must be imported in `tests/__init__.py`, otherwise Odoo runs **zero** tests without any error (this is still the case on `main`/`18.0`). Check the log for `odoo_oidc_provider: N tests` — `N` must not be 0.
+Test file: `tests/test_oidc_flow.py`. It must be imported in `tests/__init__.py`, otherwise Odoo runs **zero** tests without any error. Check the log for `odoo_oidc_provider: N tests` — `N` must not be 0.
 
 The Odoo Docker images do not ship `PyJWT`; install it before running the module there.
 
