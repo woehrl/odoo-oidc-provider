@@ -1,2 +1,6 @@
-﻿PyJWT>=2.8.0
-cryptography>=42.0.0
+# Only what Odoo does not bring itself. cryptography is a dependency of Odoo:
+# the module uses the version Odoo runs with. Do not add a minimum for it here.
+# Odoo.sh installs this file with pip; a minimum above the system package made
+# it install a second, newer cryptography next to the system pyOpenSSL, and
+# Odoo did not start any more (2026-12-02, staging).
+PyJWT>=2.8.0
