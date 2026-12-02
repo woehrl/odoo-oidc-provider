@@ -38,6 +38,11 @@ msgid "Configuration"
 msgstr "Konfiguracja"
 
 #. module: odoo_oidc_provider
+#: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_settings
+msgid "Settings"
+msgstr "Ustawienia"
+
+#. module: odoo_oidc_provider
 #: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_security
 msgid "Security"
 msgstr "Bezpieczeństwo"
@@ -146,6 +151,11 @@ msgstr "Czyszczenie kodów"
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
 msgid "Quick Setup Guide"
 msgstr "Przewodnik szybkiej konfiguracji"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid "Close"
+msgstr "Zamknij"
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form

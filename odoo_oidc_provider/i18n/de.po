@@ -38,6 +38,11 @@ msgid "Configuration"
 msgstr "Konfiguration"
 
 #. module: odoo_oidc_provider
+#: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_settings
+msgid "Settings"
+msgstr "Einstellungen"
+
+#. module: odoo_oidc_provider
 #: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_security
 msgid "Security"
 msgstr "Sicherheit"
@@ -149,33 +154,54 @@ msgstr "Schnellstartanleitung"
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Create a Signing Key"
-msgstr "Signaturschlüssel erstellen"
+msgid "Close"
+msgstr "Schließen"
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Review Scopes"
-msgstr "Scopes prüfen"
+msgid ""
+"<strong>Create a Signing Key</strong> —\n"
+"                                    Go to <em>Configuration → Keys</em>, click <em>New</em>, then <em>Generate RSA Keypair</em>.\n"
+"                                    RS256 with 2048-bit RSA is recommended."
+msgstr "<strong>Signaturschlüssel erstellen</strong> — Unter <em>Konfiguration → Schlüssel</em> auf <em>Neu</em> klicken, dann auf <em>Generate RSA Keypair</em>. Empfohlen ist RS256 mit 2048-Bit-RSA."
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Register a Client"
-msgstr "Client registrieren"
+msgid ""
+"<strong>Review Scopes</strong> —\n"
+"                                    Go to <em>Configuration → Scopes</em>. Default scopes include\n"
+"                                    <code>openid</code>, <code>profile</code>, <code>email</code>, <code>org</code>, <code>groups</code>, and more."
+msgstr "<strong>Scopes prüfen</strong> — Unter <em>Konfiguration → Scopes</em>. Zu den Standard-Scopes gehören <code>openid</code>, <code>profile</code>, <code>email</code>, <code>org</code>, <code>groups</code> und weitere."
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Test the Flow"
-msgstr "Flow testen"
+msgid ""
+"<strong>Register a Client</strong> —\n"
+"                                    Go to <em>Configuration → Clients</em>, click <em>New</em>.\n"
+"                                    Set exact redirect URIs (one per line) and assign allowed scopes.\n"
+"                                    Use <em>Allow Public SPA</em> for SPAs/mobile apps (PKCE required, no secret)."
+msgstr "<strong>Client registrieren</strong> — Unter <em>Konfiguration → Clients</em> auf <em>Neu</em> klicken. Exakte Redirect-URIs eintragen (eine pro Zeile) und die erlaubten Scopes zuweisen. Für SPAs und mobile Apps <em>Allow Public SPA</em> verwenden (PKCE erforderlich, kein Secret)."
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Harden for Production"
-msgstr "Für Produktion absichern"
+msgid ""
+"<strong>Test the Flow</strong> —\n"
+"                                    Fetch <code>/.well-known/openid-configuration</code> to confirm the discovery document,\n"
+"                                    then run an authorization code flow with your client."
+msgstr "<strong>Flow testen</strong> — <code>/.well-known/openid-configuration</code> abrufen, um das Discovery-Dokument zu prüfen, dann mit dem Client einen Authorization-Code-Flow durchlaufen."
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "GitHub — full documentation, security guide, and scope reference"
-msgstr "GitHub — vollständige Dokumentation, Sicherheitshandbuch und Scope-Referenz"
+msgid ""
+"<strong>Harden for Production</strong> —\n"
+"                                    Enable HTTPS enforcement and review rate limits in\n"
+"                                    <em>Configuration → Settings</em>."
+msgstr "<strong>Für Produktion absichern</strong> — HTTPS-Erzwingung einschalten und die Rate-Limits prüfen unter <em>Konfiguration → Einstellungen</em>."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid "<i class=\"fa fa-github me-1\"/>GitHub — full documentation, security guide, and scope reference"
+msgstr "<i class=\"fa fa-github me-1\"/>GitHub — vollständige Dokumentation, Sicherheitshandbuch und Scope-Referenz"
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form

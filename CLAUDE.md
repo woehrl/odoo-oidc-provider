@@ -143,6 +143,9 @@ System parameters set via `ir.config_parameter`:
 - **PKCE**: Always required for public clients. For confidential clients, configurable via `odoo_oidc.pkce_require_s256`
 - **CORS**: No changes to `odoo.conf` needed — handled entirely in the controller
 - **Rate limiting**: `_rate_limit(endpoint, ip, client_id)` helper in the controller; returns 429 response if exceeded
+- **Dashboard**: `auth_oidc.dashboard` opens as a dialog (`target="new"`). A dialog has no control panel, so a `<div name="button_box">` is not rendered there at all; the dashboard buttons are ordinary buttons inside the sheet. The view compiler also drops whitespace (including `&#160;`) between inline elements: spacing comes from classes.
+- **Translations** (`i18n/*.po`, written by hand, no `.pot`): Odoo extracts a whole block including its inline tags (`<strong>`, `<em>`, `<code>`, `<i>`, `<span>`) and the indentation of the XML source as **one** term. A `msgid` that holds only a part of it never matches and nothing is reported. After changing a view text, export the terms (`odoo i18n export`, before 19.0 `--i18n-export`) and copy the `msgid` from there. On 2026-12-02 only 99 of 264 terms had a German translation, 20 further entries matched nothing.
+- **Changed view text on an installed database**: an update keeps the stored value of every other language for a term that is similar to the old one, and the `.po` files do not replace stored values during an update. Ship a `migrations/<version>/post-migrate.py` that resets the record to its `en_US` value (see `20.0.1.0.1`); Odoo loads the `.po` files right after it. Test this with an update of a database that has the language installed, not with a fresh install.
 
 ## Common Development Tasks
 
