@@ -23,40 +23,33 @@
         <field name="arch" type="xml">
             <form string="OIDC Provider Dashboard">
                 <sheet>
-                    <div class="oe_button_box" name="button_box">
-                        <button name="action_open_clients" type="object" class="oe_stat_button" icon="fa-laptop">
-                            <field name="client_count" widget="statinfo" string="Clients"/>
+                    <!-- Not a button box: Odoo shows that in the control panel, which a dialog
+                         does not have, so the buttons were never rendered. -->
+                    <div class="d-flex flex-wrap gap-2 mb-3" name="dashboard_buttons">
+                        <button name="action_open_clients" type="object" class="btn btn-secondary" icon="fa-laptop">
+                            <field name="client_count" widget="statinfo" string="Clients" class="d-inline-flex gap-1 ms-1"/>
                         </button>
-                        <button name="action_open_keys" type="object" class="oe_stat_button" icon="fa-key">
-                            <field name="key_count" widget="statinfo" string="Signing Keys"/>
+                        <button name="action_open_keys" type="object" class="btn btn-secondary" icon="fa-key">
+                            <field name="key_count" widget="statinfo" string="Signing Keys" class="d-inline-flex gap-1 ms-1"/>
                         </button>
-                        <button name="action_open_scopes" type="object" class="oe_stat_button" icon="fa-tags">
-                            <field name="scope_count" widget="statinfo" string="Scopes"/>
+                        <button name="action_open_scopes" type="object" class="btn btn-secondary" icon="fa-tags">
+                            <field name="scope_count" widget="statinfo" string="Scopes" class="d-inline-flex gap-1 ms-1"/>
                         </button>
-                        <button name="action_open_events" type="object" class="oe_stat_button" icon="fa-history">
-                            <field name="event_count" widget="statinfo" string="Audit Events"/>
+                        <button name="action_open_events" type="object" class="btn btn-secondary" icon="fa-history">
+                            <field name="event_count" widget="statinfo" string="Audit Events" class="d-inline-flex gap-1 ms-1"/>
                         </button>
-                        <button name="action_open_docs" type="object" class="oe_stat_button" icon="fa-external-link">
-                            <div class="o_stat_text">GitHub Docs</div>
-                        </button>
-                        <button name="action_refresh" type="object" class="oe_stat_button" icon="fa-refresh">
-                            <div class="o_stat_text">Refresh</div>
-                        </button>
+                        <button name="action_open_docs" type="object" class="btn btn-secondary" icon="fa-external-link" string="GitHub Docs"/>
+                        <button name="action_refresh" type="object" class="btn btn-secondary" icon="fa-refresh" string="Refresh"/>
                     </div>
 
-                    <div class="alert alert-info mt8 mb8" role="alert">
-                        <i class="fa fa-info-circle me-1" title="Info"/>
-                        <strong>Discovery:</strong>
-                        <code>/.well-known/openid-configuration</code>
-                        &#160;&#160;
-                        <strong>JWKS:</strong>
-                        <code>/.well-known/jwks.json</code>
-                        &#160;&#160;
-                        <strong>Authorize:</strong>
-                        <code>/oauth/authorize</code>
-                        &#160;&#160;
-                        <strong>Token:</strong>
-                        <code>/oauth/token</code>
+                    <!-- One flex item per endpoint: the view compiler drops whitespace between inline
+                         elements, so the spacing has to come from classes. -->
+                    <div class="alert alert-info mt8 mb8 d-flex flex-wrap column-gap-4 row-gap-1" role="alert">
+                        <i class="fa fa-info-circle align-self-center" title="Info"/>
+                        <span><strong class="me-1">Discovery:</strong><code>/.well-known/openid-configuration</code></span>
+                        <span><strong class="me-1">JWKS:</strong><code>/.well-known/jwks.json</code></span>
+                        <span><strong class="me-1">Authorize:</strong><code>/oauth/authorize</code></span>
+                        <span><strong class="me-1">Token:</strong><code>/oauth/token</code></span>
                     </div>
 
                     <group string="Scheduler Status">
@@ -71,7 +64,7 @@
                     </group>
 
                     <group string="Quick Setup Guide">
-                        <div class="col-12 ps-0 pe-0">
+                        <div colspan="2">
                             <ol class="mb8">
                                 <li class="mb4">
                                     <strong>Create a Signing Key</strong> —
@@ -97,7 +90,7 @@
                                 <li class="mb4">
                                     <strong>Harden for Production</strong> —
                                     Enable HTTPS enforcement and review rate limits in
-                                    <em>Configuration → Configuration (Settings)</em>.
+                                    <em>Configuration → Settings</em>.
                                 </li>
                             </ol>
                             <p class="text-muted mb0">
@@ -108,6 +101,10 @@
                         </div>
                     </group>
                 </sheet>
+                <!-- Read-only overview: without a footer the dialog offers Save and Discard. -->
+                <footer>
+                    <button string="Close" class="btn-primary" special="cancel" data-hotkey="x"/>
+                </footer>
             </form>
         </field>
     </record>
@@ -610,7 +607,7 @@
          MENU ITEMS
     ═══════════════════════════════════════════════════════════ -->
     <menuitem id="menu_auth_oidc_clients" name="Clients" parent="menu_auth_oidc_config" action="action_auth_oidc_clients"/>
-    <menuitem id="menu_auth_oidc_settings" name="Configuration" parent="menu_auth_oidc_config" action="action_auth_oidc_settings" groups="base.group_system"/>
+    <menuitem id="menu_auth_oidc_settings" name="Settings" parent="menu_auth_oidc_config" action="action_auth_oidc_settings" groups="base.group_system"/>
     <menuitem id="menu_auth_oidc_keys" name="Keys" parent="menu_auth_oidc_config" action="action_auth_oidc_keys" groups="base.group_system"/>
     <menuitem id="menu_auth_oidc_scopes" name="Scopes" parent="menu_auth_oidc_config" action="action_auth_oidc_scopes"/>
     <menuitem id="menu_auth_oidc_events" name="Events" parent="menu_auth_oidc_security" action="action_auth_oidc_events" groups="base.group_system"/>
