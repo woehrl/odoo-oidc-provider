@@ -440,6 +440,13 @@
                             the user has to sign in again. Values below 1 mean 90 days.
                         </div>
                     </setting>
+                    <setting id="oidc_event_retention_days" string="Audit Event Retention">
+                        <field name="event_retention_days"/> days
+                        <div class="text-muted">
+                            Audit events older than this are deleted once a day.
+                            <code>0</code> keeps them for good.
+                        </div>
+                    </setting>
                     <setting id="oidc_consent_css_global" string="Global Consent Page CSS">
                         <field name="consent_css" widget="text"
                                placeholder="/* Applied to every consent page across all clients */&#10;.card { border-radius: 12px; }&#10;.btn-primary { background-color: #714B67; border-color: #714B67; }"/>

@@ -8,6 +8,12 @@ from odoo import api, fields, models
 REFRESH_MAX_DAYS_PARAM = "odoo_oidc.refresh_token_max_days"
 REFRESH_MAX_DAYS_DEFAULT = 90
 
+# A refresh token presented again this soon after it was exchanged is refused
+# without further consequences: a client that sent the same request twice
+# (retry after a lost response, two browser tabs) is not an attacker. Later
+# than that, reuse means the token leaked, and the whole sign-in is revoked.
+REFRESH_REUSE_GRACE = timedelta(seconds=10)
+
 
 class OAuthScope(models.Model):
     _name = "auth_oidc.scope"
@@ -63,6 +69,15 @@ class OAuthToken(models.Model):
         help="Authorization code this token was issued from; used to revoke "
         "tokens when a code replay is detected (RFC 6749 §4.1.2).",
     )
+    grant_id = fields.Char(
+        index=True,
+        help="Random identifier shared by all tokens that go back to the same "
+        "sign-in, so that they can be revoked together.",
+    )
+    rotated_at = fields.Datetime(
+        help="Set on a refresh token once it has been exchanged for a new one. "
+        "It is kept until it expires to recognise a later reuse.",
+    )
     grant_started_at = fields.Datetime(
         help="When the sign-in this token goes back to was completed. Refresh "
         "tokens carry it over on rotation; no token outlives this moment by more "
@@ -115,7 +130,9 @@ class OAuthToken(models.Model):
         return timedelta(days=days if days > 0 else REFRESH_MAX_DAYS_DEFAULT)
 
     @api.model
-    def _create_token(self, token_type, client, user, scopes, ttl_seconds, auth_code=None, grant_started_at=None):
+    def _create_token(
+        self, token_type, client, user, scopes, ttl_seconds, auth_code=None, grant_started_at=None, grant_id=None
+    ):
         now = datetime.utcnow()
         grant_started_at = grant_started_at or now
         expires_at = fields.Datetime.to_string(
@@ -134,6 +151,7 @@ class OAuthToken(models.Model):
                 "scope_ids": [(6, 0, scope_records.ids)],
                 "auth_code_id": auth_code.id if auth_code else False,
                 "grant_started_at": fields.Datetime.to_string(grant_started_at),
+                "grant_id": grant_id or secrets.token_hex(16),
             }
         )
         # Keep raw token in context only (not persisted) for immediate return.
@@ -141,20 +159,36 @@ class OAuthToken(models.Model):
         return record.with_context(token_value_map=token_map, token_value=token_value)
 
     @api.model
-    def create_access_token(self, client, user, scopes, ttl_seconds=3600, auth_code=None, grant_started_at=None):
+    def create_access_token(
+        self, client, user, scopes, ttl_seconds=3600, auth_code=None, grant_started_at=None, grant_id=None
+    ):
         """Minimal access token creation helper."""
         return self._create_token(
-            "access", client, user, scopes, ttl_seconds, auth_code=auth_code, grant_started_at=grant_started_at
+            "access", client, user, scopes, ttl_seconds,
+            auth_code=auth_code, grant_started_at=grant_started_at, grant_id=grant_id,
         )
 
     @api.model
     def create_refresh_token(
-        self, client, user, scopes, ttl_seconds=30 * 24 * 3600, auth_code=None, grant_started_at=None
+        self, client, user, scopes, ttl_seconds=30 * 24 * 3600, auth_code=None, grant_started_at=None, grant_id=None
     ):
         """Minimal refresh token creation helper."""
         return self._create_token(
-            "refresh", client, user, scopes, ttl_seconds, auth_code=auth_code, grant_started_at=grant_started_at
+            "refresh", client, user, scopes, ttl_seconds,
+            auth_code=auth_code, grant_started_at=grant_started_at, grant_id=grant_id,
         )
+
+    def _revoke_grant(self, reason):
+        """Drop every token of the sign-in ``self`` (one token) belongs to."""
+        self.ensure_one()
+        client, user = self.client_id, self.user_id
+        tokens = self.search([("grant_id", "=", self.grant_id)]) if self.grant_id else self
+        count = len(tokens)
+        tokens.unlink()
+        self.env["auth_oidc.event"].sudo()._log(
+            "token_revoked", f"{reason}; revoked {count} token(s)", client=client, user=user
+        )
+        return count
 
     @api.model
     def revoke_for_users(self, users, reason):
@@ -168,13 +202,7 @@ class OAuthToken(models.Model):
         for user in users:
             count = len(tokens.filtered(lambda t, user=user: t.user_id == user))
             if count:
-                events.create(
-                    {
-                        "event_type": "token_revoked",
-                        "description": f"Revoked {count} token(s): {reason}",
-                        "user_id": user.id,
-                    }
-                )
+                events._log("token_revoked", f"Revoked {count} token(s): {reason}", user=user)
         total = len(tokens)
         tokens.unlink()
         codes.unlink()
@@ -215,7 +243,12 @@ class OAuthToken(models.Model):
 
     @api.model
     def rotate_refresh_token(self, refresh_token_value, client):
-        """Simple rotation: create new access+refresh tokens and drop the old one."""
+        """Exchange a refresh token for a new access and refresh token.
+
+        The exchanged token is kept, marked as rotated, until it expires: if
+        it is presented again, it has leaked, and every token of that sign-in
+        is revoked (RFC 9700 §4.14.2).
+        """
         if not refresh_token_value or not client:
             return False, False
         hashed = self._hash_token(refresh_token_value)
@@ -229,6 +262,10 @@ class OAuthToken(models.Model):
         if not refresh_token:
             return False, False
         if refresh_token.client_id != client:
+            return False, False
+        if refresh_token.rotated_at:
+            if datetime.utcnow() - refresh_token.rotated_at > REFRESH_REUSE_GRACE:
+                refresh_token._revoke_grant("Refresh token reuse detected")
             return False, False
         if refresh_token.expires_at and fields.Datetime.to_datetime(
             refresh_token.expires_at
@@ -251,9 +288,11 @@ class OAuthToken(models.Model):
         scopes = refresh_token.scope_ids
         client = refresh_token.client_id
         user = refresh_token.user_id
-        new_access = self.create_access_token(client, user, scopes, grant_started_at=started)
-        new_refresh = self.create_refresh_token(client, user, scopes, grant_started_at=started)
-        refresh_token.unlink()
+        # Tokens from before grant_id existed start a new family here.
+        grant_id = refresh_token.grant_id or secrets.token_hex(16)
+        new_access = self.create_access_token(client, user, scopes, grant_started_at=started, grant_id=grant_id)
+        new_refresh = self.create_refresh_token(client, user, scopes, grant_started_at=started, grant_id=grant_id)
+        refresh_token.write({"rotated_at": fields.Datetime.now(), "grant_id": grant_id})
         return new_access, new_refresh
 
     @api.model

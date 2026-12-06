@@ -9,6 +9,11 @@ import base64
 
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
+from odoo.http import request
+
+# How long audit events are kept, in days. 0 keeps them for good.
+EVENT_RETENTION_DAYS_PARAM = "odoo_oidc.event_retention_days"
+EVENT_RETENTION_DAYS_DEFAULT = 180
 
 _logger = logging.getLogger(__name__)
 
@@ -331,3 +336,40 @@ class OAuthEvent(models.Model):
     user_id = fields.Many2one("res.users", ondelete="set null")
     ip_address = fields.Char()
     user_agent = fields.Char()
+
+    @api.model
+    def _log(self, event_type, description, client=None, user=None):
+        """Record an event, with the address and user agent of the current
+        HTTP request when there is one."""
+        http_request = request.httprequest if request else None
+        return self.sudo().create(
+            {
+                "event_type": event_type,
+                "description": description,
+                "client_id": client.id if client else False,
+                "user_id": user.id if user else False,
+                "ip_address": http_request.remote_addr if http_request else False,
+                "user_agent": http_request.headers.get("User-Agent") if http_request else False,
+            }
+        )
+
+    @api.model
+    def _retention_days(self):
+        # get_int() returns the default for a missing or non-numeric value
+        days = self.env["ir.config_parameter"].sudo().get_int(
+            EVENT_RETENTION_DAYS_PARAM, EVENT_RETENTION_DAYS_DEFAULT
+        )
+        return days if days >= 0 else EVENT_RETENTION_DAYS_DEFAULT
+
+    @api.autovacuum
+    def _gc_events(self):
+        """Delete events older than the retention period. Every userinfo call
+        writes one, so the table would otherwise grow without bound."""
+        days = self._retention_days()
+        if not days:
+            return
+        cutoff = fields.Datetime.now() - timedelta(days=days)
+        self.env.cr.execute("DELETE FROM auth_oidc_event WHERE create_date < %s", [cutoff])
+        removed = self.env.cr.rowcount
+        self.invalidate_model()
+        _logger.info("Removed %s OIDC events older than %s days", removed, days)

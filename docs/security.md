@@ -112,9 +112,17 @@ values at save time.
 
 ## Tokens & Authorization Codes
 
-Access tokens: 1-hour TTL. Refresh tokens: 30-day TTL, rotated on every use (old token
-deleted on rotation). Both token types and authorization codes are stored as SHA-256
-hashes at rest; raw values are returned only at issuance.
+Access tokens: 1-hour TTL. Refresh tokens: 30-day TTL, rotated on every use. Both
+token types and authorization codes are stored as SHA-256 hashes at rest; raw values
+are returned only at issuance.
+
+**Refresh token reuse.** An exchanged refresh token is not deleted but kept, marked as
+rotated, until it expires. If it is presented again, it has leaked — either the
+attacker or the legitimate client is now holding a stale token — so every token of that
+sign-in (`grant_id`) is deleted and a `token_revoked` event is written (RFC 9700
+§4.14.2). Other sign-ins of the same user are not affected. A repeat within 10 seconds
+of the exchange is only refused, so that a client retrying a request whose response
+got lost does not end the session.
 
 Rotation does not keep a sign-in alive forever: every token records when the sign-in
 it goes back to was completed (`grant_started_at`), and no token is valid for more
@@ -146,8 +154,11 @@ pages cannot log users out silently.
 
 ## Rate Limiting
 
-Built-in per-IP/client buckets for authorize, token, userinfo, introspect, and revoke
-endpoints. Defaults (configurable via system parameters
+Built-in buckets for authorize, token, userinfo, introspect, revoke and end_session.
+A bucket is keyed by endpoint and client address; for authorize, token, introspect and
+revoke also by the client the request names, provided such a client is registered — so
+applications behind one address do not use up each other's budget, and made-up client
+IDs do not create buckets. The limit is applied before the client is authenticated. Defaults (configurable via system parameters
 `odoo_oidc.rate_limit.<bucket>.limit` / `.window`):
 
 | Bucket | Limit | Window |
@@ -166,6 +177,10 @@ Use a reverse proxy or WAF for additional protection.
 `auth_oidc.event` records code issuance, token issuance/rotation, introspection,
 revocation, and consent denial — with IP address and User-Agent. Monitor this table
 for anomalies.
+
+Events older than `odoo_oidc.event_retention_days` (default 180, Settings → OIDC
+Provider → Audit Event Retention) are deleted by Odoo's daily vacuum; `0` keeps them
+for good. Export what you need to keep longer.
 
 ## Error Handling
 

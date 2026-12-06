@@ -568,6 +568,106 @@ class TestGroupsClaim(TransactionCase):
         self.assertEqual(user._oidc_group_claims(), sorted(before + ["__custom__.group_app_admins"]))
 
 
+@tagged("post_install", "-at_install")
+class TestRefreshReuse(TransactionCase):
+    """An exchanged refresh token that shows up again has leaked: every token
+    of that sign-in is revoked."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.client = cls.env["auth_oidc.client"].create(
+            {
+                "name": "Reuse Client",
+                "client_id": "client-reuse",
+                "redirect_uris": "https://app.local/callback",
+                "is_confidential": False,
+            }
+        )
+        cls.user = new_test_user(cls.env, login="oidc_reuse", groups="base.group_user")
+        cls.scope = cls.env["auth_oidc.scope"].search([("name", "=", "openid")], limit=1)
+        cls.tokens = cls.env["auth_oidc.token"]
+
+    def _sign_in(self):
+        access = self.tokens.create_access_token(self.client, self.user, self.scope)
+        refresh = self.tokens.create_refresh_token(
+            self.client, self.user, self.scope,
+            grant_started_at=access.grant_started_at, grant_id=access.grant_id,
+        )
+        return access, refresh
+
+    def test_rotation_keeps_the_family_and_marks_the_old_token(self):
+        access, refresh = self._sign_in()
+        new_access, new_refresh = self.tokens.rotate_refresh_token(refresh.token_value, self.client)
+        self.assertTrue(refresh.exists())
+        self.assertTrue(refresh.rotated_at)
+        self.assertEqual({access.grant_id}, set((new_access | new_refresh | refresh).mapped("grant_id")))
+        self.assertFalse(new_refresh.rotated_at)
+
+    def test_immediate_repeat_is_refused_without_revoking(self):
+        _access, refresh = self._sign_in()
+        new_access, new_refresh = self.tokens.rotate_refresh_token(refresh.token_value, self.client)
+        self.assertEqual(self.tokens.rotate_refresh_token(refresh.token_value, self.client), (False, False))
+        self.assertTrue((new_access | new_refresh).exists())
+        self.assertTrue(self.tokens.validate_access_token(new_access.token_value))
+
+    def test_later_reuse_revokes_the_whole_sign_in(self):
+        access, refresh = self._sign_in()
+        other_access, other_refresh = self._sign_in()  # the same user on another device
+        new_access, new_refresh = self.tokens.rotate_refresh_token(refresh.token_value, self.client)
+        newer_access, newer_refresh = self.tokens.rotate_refresh_token(new_refresh.token_value, self.client)
+        refresh.rotated_at = datetime.utcnow() - timedelta(minutes=1)
+        self.assertEqual(self.tokens.rotate_refresh_token(refresh.token_value, self.client), (False, False))
+        family = access | refresh | new_access | new_refresh | newer_access | newer_refresh
+        self.assertFalse(family.exists())
+        self.assertTrue((other_access | other_refresh).exists(), "other sign-ins are not affected")
+        event = self.env["auth_oidc.event"].search(
+            [("event_type", "=", "token_revoked"), ("user_id", "=", self.user.id)], limit=1
+        )
+        self.assertIn("reuse", event.description)
+        self.assertEqual(event.client_id, self.client)
+
+    def test_token_from_before_the_change_starts_a_family_on_rotation(self):
+        _access, refresh = self._sign_in()
+        refresh.grant_id = False
+        new_access, new_refresh = self.tokens.rotate_refresh_token(refresh.token_value, self.client)
+        self.assertTrue(new_access.grant_id)
+        self.assertEqual(set((new_access | new_refresh | refresh).mapped("grant_id")), {new_access.grant_id})
+
+
+@tagged("post_install", "-at_install")
+class TestEventRetention(TransactionCase):
+    def _event(self, days_ago):
+        event = self.env["auth_oidc.event"]._log("userinfo", f"{days_ago} days ago")
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE auth_oidc_event SET create_date = %s WHERE id = %s",
+            [datetime.utcnow() - timedelta(days=days_ago), event.id],
+        )
+        return event
+
+    def test_old_events_are_removed(self):
+        self.assertEqual(self.env["auth_oidc.event"]._retention_days(), 180)
+        old, recent = self._event(181), self._event(179)
+        self.env["auth_oidc.event"]._gc_events()
+        self.assertFalse(old.exists())
+        self.assertTrue(recent.exists())
+
+    def test_retention_is_configurable_and_zero_keeps_everything(self):
+        icp = self.env["ir.config_parameter"].sudo()
+        old, recent = self._event(40), self._event(20)
+        icp.set_str("odoo_oidc.event_retention_days", "0")
+        self.env["auth_oidc.event"]._gc_events()
+        self.assertTrue((old | recent).exists())
+        icp.set_str("odoo_oidc.event_retention_days", "30")
+        self.env["auth_oidc.event"]._gc_events()
+        self.assertFalse(old.exists())
+        self.assertTrue(recent.exists())
+        for unusable in ("-1", "abc"):
+            icp.set_str("odoo_oidc.event_retention_days", unusable)
+            self.assertEqual(self.env["auth_oidc.event"]._retention_days(), 180)
+
+
 class TestOidcHttp(HttpCase):
     @classmethod
     def setUpClass(cls):
@@ -843,6 +943,47 @@ class TestOidcHttp(HttpCase):
         claims = json.loads(base64.urlsafe_b64decode(segment + "=" * (-len(segment) % 4)))
         self.assertEqual(claims["sub"], str(self.env.ref("base.user_admin").id))
         self.assertNotIn("nonce", claims)
+
+    def _token_request(self, **data):
+        return self.url_open("/oauth/token", data=dict(data, client_id="http-client"), allow_redirects=False)
+
+    def test_reused_refresh_token_ends_the_sign_in(self):
+        self.authenticate("admin", "admin")
+        code = self._authorize_and_get_code()["code"][0]
+        first = self._token_request(
+            grant_type="authorization_code", code=code,
+            redirect_uri="https://app.local/callback", code_verifier=VALID_VERIFIER,
+        ).json()
+        tokens = self.env["auth_oidc.token"].search([("client_id", "=", self.client.id)])
+        self.assertEqual(len(tokens), 2)
+        self.assertEqual(len(set(tokens.mapped("grant_id"))), 1, "access and refresh token share one sign-in")
+        second = self._token_request(grant_type="refresh_token", refresh_token=first["refresh_token"]).json()
+        self.assertIn("access_token", second)
+        # The exchanged token is no longer active ...
+        introspection = self.url_open(
+            "/oauth/introspect", data={"token": first["refresh_token"], "client_id": "http-client"},
+        ).json()
+        self.assertFalse(introspection["active"])
+        # ... and using it again later revokes what was issued since.
+        self.env["auth_oidc.token"].search([("rotated_at", "!=", False)]).rotated_at = (
+            datetime.utcnow() - timedelta(minutes=1)
+        )
+        replay = self._token_request(grant_type="refresh_token", refresh_token=first["refresh_token"])
+        self.assertEqual(replay.status_code, 400)
+        self.assertEqual(replay.json()["error"], "invalid_grant")
+        bearer = {"Authorization": f"Bearer {second['access_token']}"}
+        self.assertEqual(self.url_open("/oauth/userinfo", headers=bearer).status_code, 401)
+        again = self._token_request(grant_type="refresh_token", refresh_token=second["refresh_token"])
+        self.assertEqual(again.status_code, 400)
+
+    def test_rate_limit_buckets_are_per_address_and_client(self):
+        buckets = self.env["auth_oidc.rate_limit"]
+        self._token_request(grant_type="unsupported")
+        self.assertTrue(buckets.search([("key", "=like", "token:%:http-client")]))
+        # A client ID nobody registered does not get a bucket of its own.
+        self.url_open("/oauth/token", data={"grant_type": "x", "client_id": "made-up"}, allow_redirects=False)
+        self.assertFalse(buckets.search([("key", "like", "made-up")]))
+        self.assertEqual(len(buckets.search([("key", "=like", "token:%")])), 2)
 
     def test_disallowed_scope_returns_invalid_scope(self):
         self.authenticate("admin", "admin")

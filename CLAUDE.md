@@ -91,7 +91,9 @@ Constraint: `is_confidential=True` requires `client_secret`; `allow_public_spa=T
 Fields: `name` (unique), `description`, `active`. Seeded: `openid`, `profile`, `email`, `address`, `phone`, `org`, `groups`, `preferences`.
 
 ### `auth_oidc.token` — Access/Refresh Tokens
-Tokens stored as SHA-256 hashes (`token` field). Raw value available only in-memory via `token_value` computed field (context-injected at creation). Fields: `token_type` (access/refresh), `token` (hash), `client_id`, `user_id`, `expires_at`, `scope_ids`, `auth_code_id` (link for replay revocation), `grant_started_at` (when the sign-in was completed; carried over on rotation).
+Tokens stored as SHA-256 hashes (`token` field). Raw value available only in-memory via `token_value` computed field (context-injected at creation). Fields: `token_type` (access/refresh), `token` (hash), `client_id`, `user_id`, `expires_at`, `scope_ids`, `auth_code_id` (link for replay revocation), `grant_started_at` (when the sign-in was completed; carried over on rotation), `grant_id` (shared by all tokens of one sign-in), `rotated_at` (refresh token already exchanged; kept until expiry to detect reuse).
+
+`rotate_refresh_token()` revokes the whole sign-in (`_revoke_grant()`) when a rotated refresh token is presented again later than `REFRESH_REUSE_GRACE` (10 s).
 
 No token outlives `grant_started_at` + `odoo_oidc.refresh_token_max_days` (default 90). `revoke_for_users(users, reason)` deletes a user's tokens and unused codes; `res.users.write()` calls it on deactivation, password change and 2FA reset.
 
@@ -106,10 +108,12 @@ Unique per `(user_id, client_id)`. Fields: `user_id`, `client_id`, `scope_ids`, 
 
 ### `auth_oidc.event` — Audit Log
 Immutable records. `_order = "create_date desc"`. Fields: `event_type`, `description`, `client_id`, `user_id`, `ip_address`, `user_agent`.
+`_log()` records an event from model code; `_gc_events()` (autovacuum) deletes events older than `odoo_oidc.event_retention_days`.
+
 Event types: `authorization_code`, `access_denied`, `token_issued`, `token_rotated`, `token_revoked`, `token_revoke_failed`, `token_introspected`, `token_introspection_failed`, `consent_denied`, `userinfo`, `userinfo_failed`, `client_revoked`, `session_ended`.
 
 ### `auth_oidc.rate_limit` — Rate Limiting
-Fields: `key` (endpoint:ip[:client_id]), `window_start`, `count`. `register_hit()` returns `(allowed, retry_after_seconds)`.
+Fields: `key` (endpoint:ip[:client_id] — the client part only for a registered client named by an authorize/token/introspect/revoke request, see `_claimed_client()`), `window_start`, `count`. `register_hit()` returns `(allowed, retry_after_seconds)`.
 
 ### `res.users` / `res.partner` Extensions (`models/res_users.py`)
 - `res.partner.oidc_signup_email` — address the pending invitation/reset link was mailed to (set in `signup_prepare()`, cleared when the contact's e-mail changes).
@@ -125,6 +129,7 @@ System parameters set via `ir.config_parameter`:
   - Both are on while the parameter is missing; `set_values()` stores an explicit `False` when switched off, because Odoo deletes the parameter of a Boolean saved as False (`DEFAULT_ON_SETTINGS` in `models/settings.py`)
 - `odoo_oidc.allow_all_scopes_when_unset` (default False)
 - `odoo_oidc.refresh_token_max_days` (default 90; values below 1 mean 90)
+- `odoo_oidc.event_retention_days` (default 180; 0 keeps events for good)
 - `odoo_oidc.consent_css` (global consent page CSS)
 - `odoo_oidc.rate_limit.<endpoint>.limit` / `.window` (authorize/token/userinfo/introspect/revoke)
 
@@ -153,7 +158,7 @@ System parameters set via `ir.config_parameter`:
 - **Scopes**: Default-deny — clients must have explicit `allowed_scopes`, or `odoo_oidc.allow_all_scopes_when_unset` must be True
 - **PKCE**: Always required for public clients. For confidential clients, configurable via `odoo_oidc.pkce_require_s256`
 - **CORS**: No changes to `odoo.conf` needed — handled entirely in the controller
-- **Rate limiting**: `_rate_limit(endpoint, ip, client_id)` helper in the controller; returns 429 response if exceeded
+- **Rate limiting**: `_rate_limit(bucket, client=None)` helper in the controller; returns 429 response if exceeded
 - **Dashboard**: `auth_oidc.dashboard` opens as a dialog (`target="new"`). A dialog has no control panel, so a `<div name="button_box">` is not rendered there at all; the dashboard buttons are ordinary buttons inside the sheet. The view compiler also drops whitespace (including `&#160;`) between inline elements: spacing comes from classes.
 - **Translations** (`i18n/*.po`, written by hand, no `.pot`): Odoo extracts a whole block including its inline tags (`<strong>`, `<em>`, `<code>`, `<i>`, `<span>`) and the indentation of the XML source as **one** term. A `msgid` that holds only a part of it never matches and nothing is reported. After changing a view text, export the terms (`odoo i18n export`, before 19.0 `--i18n-export`) and copy the `msgid` from there. On 2026-12-02 only 99 of 264 terms had a German translation, 20 further entries matched nothing.
 - **Changed view text on an installed database**: an update keeps the stored value of every other language for a term that is similar to the old one, and the `.po` files do not replace stored values during an update. Ship a `migrations/<version>/post-migrate.py` that resets the record to its `en_US` value (see `20.0.1.0.1`); Odoo loads the `.po` files right after it. Test this with an update of a database that has the language installed, not with a fresh install.
