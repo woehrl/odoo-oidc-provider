@@ -150,6 +150,22 @@ def _cors_headers(origin, client=None):
     }
 
 
+def _claimed_client(params):
+    """The client a request names, for rate-limit bucketing only: nothing here
+    proves that the request comes from that client. Unknown client IDs yield
+    None, so a caller cannot create buckets at will."""
+    client_id = params.get("client_id")
+    auth_header = request.httprequest.headers.get("Authorization", "")
+    if auth_header.lower().startswith("basic "):
+        try:
+            client_id = base64.b64decode(auth_header.split(" ", 1)[1]).decode().split(":", 1)[0]
+        except Exception:  # noqa: BLE001 - malformed header: no client
+            return None
+    if not client_id:
+        return None
+    return request.env["auth_oidc.client"].sudo().get_by_client_id(client_id) or None
+
+
 def _rate_limit(bucket, client=None):
     defaults = RATE_LIMIT_DEFAULTS.get(bucket, (30, 60))
     config = request.env["ir.config_parameter"].sudo()
@@ -426,7 +442,7 @@ class OidcController(http.Controller):
         https_guard = _require_https()
         if https_guard:
             return https_guard
-        rl_guard = _rate_limit("authorize")
+        rl_guard = _rate_limit("authorize", _claimed_client(params))
         if rl_guard:
             return rl_guard
 
@@ -698,7 +714,7 @@ class OidcController(http.Controller):
         if request.httprequest.method == "OPTIONS":
             return http.Response(status=204, headers=_cors_headers(origin))
         try:
-            rl_guard = _rate_limit("token")
+            rl_guard = _rate_limit("token", _claimed_client(params))
             if rl_guard:
                 return rl_guard
 
@@ -755,7 +771,10 @@ class OidcController(http.Controller):
                 )
                 user = auth_code.user_id.sudo()
                 access = token_model.create_access_token(client, user, scopes, auth_code=auth_code)
-                refresh = token_model.create_refresh_token(client, user, scopes, auth_code=auth_code)
+                refresh = token_model.create_refresh_token(
+                    client, user, scopes, auth_code=auth_code,
+                    grant_started_at=access.grant_started_at, grant_id=access.grant_id,
+                )
                 access_token_value = access.token_value
                 refresh_token_value = refresh.token_value
                 if not access_token_value or not refresh_token_value:
@@ -843,7 +862,7 @@ class OidcController(http.Controller):
         if request.httprequest.method == "OPTIONS":
             return http.Response(status=204, headers=_cors_headers(origin))
         try:
-            rl_guard = _rate_limit("revoke")
+            rl_guard = _rate_limit("revoke", _claimed_client(params))
             if rl_guard:
                 return rl_guard
 
@@ -881,7 +900,7 @@ class OidcController(http.Controller):
         if request.httprequest.method == "OPTIONS":
             return http.Response(status=204, headers=_cors_headers(origin))
         try:
-            rl_guard = _rate_limit("introspect")
+            rl_guard = _rate_limit("introspect", _claimed_client(params))
             if rl_guard:
                 return rl_guard
 
@@ -900,6 +919,9 @@ class OidcController(http.Controller):
             active = token.expires_at and fields.Datetime.to_datetime(
                 token.expires_at
             ) > datetime.utcnow()
+            if active and token.rotated_at:
+                _log_event("token_introspection_failed", "Rotated refresh token", client=client, user=token.user_id)
+                return _json_response({"active": False}, headers=_cors_headers(origin, client))
             if active and not client._user_allowed(token.user_id):
                 _log_event("token_introspection_failed", "User may not use this client", client=client, user=token.user_id)
                 return _json_response({"active": False}, headers=_cors_headers(origin, client))
