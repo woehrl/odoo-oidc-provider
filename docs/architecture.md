@@ -82,7 +82,7 @@ The public JWK is auto-derived from the private key PEM and exposed at
 `/.well-known/jwks.json`. Inactive or expired keys are excluded from the JWKS response.
 
 Standard claims always present: `iss`, `sub`, `aud`, `iat`, `exp`, `auth_time`, `azp`,
-`user_type`. Optional: `nonce` (if provided in authorize request), `at_hash`.
+`user_type`. Optional: `nonce` (if provided in authorize request), `at_hash`, `amr`, `acr`.
 Scope-based claims: see `docs/scopes.md`.
 
 ## Userinfo

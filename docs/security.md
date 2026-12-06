@@ -69,6 +69,32 @@ Stored in `auth_oidc.consent`; prompt is forced if consent is missing, outdated 
 expanded), or `prompt=consent` is passed. The `auto_consent` flag on a client skips the
 prompt (useful for first-party clients). Consent POST uses Odoo CSRF protection.
 
+## Authentication time, prompt=login, max_age
+
+When a browser session signs in, the module records in the Odoo session when that
+happened and by which method. Both travel with the authorization code and the tokens:
+
+- `auth_time` — when *this* browser session signed in (not the user's latest sign-in
+  anywhere). A refresh does not change it.
+- `amr` (RFC 8176) — `["pwd"]` for a password sign-in, `["pwd", "mfa"]` if the user has
+  two-factor authentication: such a user only gets a session after the second step
+  (a code, or a device remembered from an earlier code). Omitted for other sign-in
+  methods and for sessions that began before this version.
+- `acr` — `"2"` when `amr` contains `mfa`, otherwise `"1"`; omitted together with `amr`.
+  `acr_values` in a request is not enforced: the claim reports what happened, and the
+  relying party decides whether that is enough.
+
+The authorization endpoint honours
+
+- `prompt=login` — the session is ended and the user signs in again before the request
+  continues;
+- `max_age=N` — the same if the session signed in `N` seconds ago or more, or if its
+  sign-in time is unknown. `max_age=0` always asks.
+
+A relying party that asks for either must still check `auth_time` in the ID token: both
+are request parameters, and whoever sits at the browser can leave them out.
+`prompt=none` is not supported.
+
 ## CORS
 
 Discovery endpoints (`/.well-known/openid-configuration`, `/.well-known/jwks.json`)
@@ -175,9 +201,11 @@ introspection endpoint.
 
 `post_logout_redirect_uri` is followed only if it exactly matches one of the client's
 registered **Post-Logout Redirect URIs**; the client is identified via `client_id`
-and/or a signature-verified `id_token_hint`. Without a valid `id_token_hint`, a
-CSRF-protected confirmation page is shown before the session is ended, so third-party
-pages cannot log users out silently.
+and/or a signature-verified `id_token_hint`. The session is ended without asking only
+if the hint was issued for the user who is signed in (`sub`). Without a hint, or with
+a hint issued for somebody else, a CSRF-protected confirmation page is shown first, so
+that neither a third-party page nor the holder of some other user's ID token can log
+users out silently.
 
 ## Rate Limiting
 

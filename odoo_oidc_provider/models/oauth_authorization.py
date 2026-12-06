@@ -213,6 +213,8 @@ class OAuthAuthorizationCode(models.Model):
     )
     expires_at = fields.Datetime(required=True)
     used = fields.Boolean(default=False)
+    auth_time = fields.Datetime(help="When the user's browser session signed in.")
+    amr = fields.Char(help="Space-delimited authentication method references (RFC 8176).")
 
     _auth_oidc_code_unique = models.Constraint(
         "unique(code)",
@@ -241,6 +243,8 @@ class OAuthAuthorizationCode(models.Model):
         code_challenge_method="plain",
         lifetime_sec=600,
         redirect_uri_explicit=True,
+        auth_time=None,
+        amr=None,
     ):
         code_value = secrets.token_urlsafe(32)
         expires_at = fields.Datetime.to_string(
@@ -258,6 +262,8 @@ class OAuthAuthorizationCode(models.Model):
                 "code_challenge": code_challenge,
                 "code_challenge_method": code_challenge_method or "plain",
                 "expires_at": expires_at,
+                "auth_time": auth_time,
+                "amr": " ".join(amr or []) or False,
             }
         )
         return record.with_context(code_value_map={record.id: code_value})

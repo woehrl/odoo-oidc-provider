@@ -1,13 +1,17 @@
 import base64
 import hashlib
 import json
+import time
 from datetime import datetime, timedelta
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
+from odoo import http
 from odoo.exceptions import ValidationError
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
 from odoo.tools import mute_logger
 
+from ..models.res_users import SESSION_AUTH_METHOD, SESSION_AUTH_TIME
 from ..models.settings import issuer_problem
 
 # RFC 7636 requires 43-128 chars from the unreserved set.
@@ -669,6 +673,24 @@ class TestEventRetention(TransactionCase):
             self.assertEqual(self.env["auth_oidc.event"]._retention_days(), 180)
 
 
+@tagged("post_install", "-at_install")
+class TestAuthenticationClaims(TransactionCase):
+    def test_amr_states_only_what_is_known(self):
+        user = new_test_user(self.env, login="oidc_amr", groups="base.group_user")
+        self.assertEqual(user._oidc_amr("password"), ["pwd"])
+        self.assertEqual(user._oidc_amr(None), [], "session from before the method was recorded")
+        self.assertEqual(user._oidc_amr("webauthn"), [])
+        with patch.object(type(self.env["res.users"]), "_mfa_type", lambda self: "totp"):
+            self.assertEqual(user._oidc_amr("password"), ["pwd", "mfa"])
+
+    def test_acr_follows_amr(self):
+        claims = self.env["auth_oidc.token"]._authentication_claims
+        when = datetime(2026, 1, 2, 3, 4, 5)
+        self.assertEqual(claims(when, "pwd"), {"auth_time": 1767323045, "amr": ["pwd"], "acr": "1"})
+        self.assertEqual(claims(when, "pwd mfa")["acr"], "2")
+        self.assertEqual(claims(None, False), {})
+
+
 class TestOidcHttp(HttpCase):
     @classmethod
     def setUpClass(cls):
@@ -1130,6 +1152,145 @@ class TestOidcHttp(HttpCase):
     def test_jwt_access_tokens_need_an_audience(self):
         with self.assertRaises(ValidationError):
             self.client.access_token_format = "jwt"
+
+    def _sign_in(self, seconds_ago=0):
+        """The administrator's browser session, signed in ``seconds_ago``, as
+        the login form leaves it."""
+        signed_in = int(time.time()) - seconds_ago
+        self.authenticate(
+            "admin", "admin", session_extra={SESSION_AUTH_TIME: signed_in, SESSION_AUTH_METHOD: "password"}
+        )
+        return signed_in
+
+    def _authorize(self, extra=""):
+        return self.url_open(
+            "/oauth/authorize?response_type=code&client_id=http-client"
+            "&redirect_uri=https%3A%2F%2Fapp.local%2Fcallback&scope=openid%20email"
+            f"&code_challenge={_challenge_s256(VALID_VERIFIER)}&code_challenge_method=S256&state=abc{extra}",
+            allow_redirects=False,
+        )
+
+    def _assert_code(self, response):
+        self.assertEqual(response.status_code, 303)
+        params = parse_qs(urlparse(response.headers["Location"]).query)
+        self.assertIn("code", params, response.headers["Location"])
+        return params["code"][0]
+
+    def _assert_sent_to_login(self, response):
+        """Returns the authorize URL the login form continues with."""
+        self.assertEqual(response.status_code, 303)
+        location = urlparse(response.headers["Location"])
+        self.assertEqual(location.path, "/web/login")
+        target = parse_qs(location.query)["redirect"][0]
+        self.assertTrue(target.startswith("/oauth/authorize?"))
+        self.assertIn("oidc_reauth=", target)
+        return target
+
+    def _id_claims(self, payload):
+        segment = payload["id_token"].split(".")[1]
+        return json.loads(base64.urlsafe_b64decode(segment + "=" * (-len(segment) % 4)))
+
+    def _exchange(self, code):
+        return self._token_request(
+            grant_type="authorization_code", code=code,
+            redirect_uri="https://app.local/callback", code_verifier=VALID_VERIFIER,
+        ).json()
+
+    def test_auth_time_and_amr_describe_the_session(self):
+        import jwt
+
+        self.client.write({"access_token_format": "jwt", "access_token_audience": "https://api.app.local"})
+        signed_in = self._sign_in(seconds_ago=7200)
+        payload = self._exchange(self._assert_code(self._authorize()))
+        claims = self._id_claims(payload)
+        self.assertEqual(claims["auth_time"], signed_in)
+        self.assertEqual(claims["amr"], ["pwd"])
+        self.assertEqual(claims["acr"], "1")
+        access_claims = jwt.decode(payload["access_token"], options={"verify_signature": False})
+        self.assertEqual(access_claims["auth_time"], signed_in)
+        self.assertEqual(access_claims["amr"], ["pwd"])
+        # A refresh is not a new sign-in.
+        refreshed = self._token_request(grant_type="refresh_token", refresh_token=payload["refresh_token"]).json()
+        self.assertEqual(self._id_claims(refreshed)["auth_time"], signed_in)
+        self.assertEqual(self._id_claims(refreshed)["amr"], ["pwd"])
+
+    def test_login_form_records_when_and_how_the_session_signed_in(self):
+        self.authenticate(None, None)
+        before = int(time.time())
+        response = self.url_open(
+            "/web/login",
+            data={"login": "admin", "password": "admin", "csrf_token": http.Request.csrf_token(self)},
+            allow_redirects=False,
+        )
+        self.assertEqual(response.status_code, 303)
+        # Odoo rotates the session ID on login. The test harness planted its
+        # own session cookie under another domain key; drop it so that the
+        # cookie the login just set is the one that gets sent.
+        for cookie in [c for c in self.opener.cookies if c.name == "session_id" and c.value == self.session.sid]:
+            self.opener.cookies.clear(cookie.domain, cookie.path, cookie.name)
+        claims = self._id_claims(self._exchange(self._assert_code(self._authorize("&max_age=60"))))
+        self.assertGreaterEqual(claims["auth_time"], before)
+        self.assertLessEqual(claims["auth_time"], int(time.time()))
+        self.assertEqual(claims["amr"], ["pwd"])
+
+    def test_prompt_login_demands_a_new_sign_in(self):
+        self._sign_in(seconds_ago=30)
+        target = self._assert_sent_to_login(self._authorize("&prompt=login"))
+        # The old session is gone ...
+        self.assertEqual(urlparse(self._authorize().headers["Location"]).path, "/web/login")
+        # ... and after signing in again the same request goes through.
+        self._sign_in(seconds_ago=-1)
+        code = self._assert_code(self.url_open(target, allow_redirects=False))
+        self.assertTrue(self._exchange(code)["id_token"])
+
+    def test_prompt_login_is_not_satisfied_by_an_older_sign_in(self):
+        now = int(time.time())
+        self._sign_in(seconds_ago=3600)
+        self._assert_sent_to_login(self._authorize(f"&prompt=login&oidc_reauth={now - 10}"))
+        # A marker from long ago does not help either, whatever the session's age.
+        self._sign_in(seconds_ago=700)
+        self._assert_sent_to_login(self._authorize(f"&prompt=login&oidc_reauth={now - 800}"))
+        self._sign_in(seconds_ago=700)
+        self._assert_sent_to_login(self._authorize("&prompt=login&oidc_reauth=tomorrow"))
+
+    def test_max_age(self):
+        self._sign_in(seconds_ago=120)
+        self._assert_code(self._authorize("&max_age=3600"))
+        self._assert_sent_to_login(self._authorize("&max_age=60"))
+        # max_age=0 always asks, and is satisfied by the sign-in that follows.
+        self._sign_in()
+        target = self._assert_sent_to_login(self._authorize("&max_age=0"))
+        self._sign_in(seconds_ago=-1)
+        self._assert_code(self.url_open(target, allow_redirects=False))
+
+    def test_max_age_needs_a_known_sign_in_time(self):
+        self.authenticate("admin", "admin")  # a session from before sign-in times were recorded
+        self._assert_code(self._authorize())
+        self._assert_sent_to_login(self._authorize("&max_age=86400"))
+
+    def test_max_age_must_be_a_number(self):
+        self._sign_in()
+        for bad in ("soon", "-1"):
+            response = self._authorize(f"&max_age={bad}")
+            self.assertEqual(response.status_code, 303)
+            params = parse_qs(urlparse(response.headers["Location"]).query)
+            self.assertEqual(params["error"], ["invalid_request"])
+
+    def test_end_session_only_trusts_a_hint_for_the_signed_in_user(self):
+        self._sign_in()
+        admin_token = self._exchange(self._assert_code(self._authorize()))["id_token"]
+        # Somebody else's browser opens a logout link carrying the admin's ID token.
+        new_test_user(self.env, login="oidc_bystander", groups="base.group_user")
+        self.authenticate("oidc_bystander", "oidc_bystander")
+        for _attempt in range(2):  # still signed in the second time
+            response = self.url_open(f"/oauth/end_session?id_token_hint={admin_token}", allow_redirects=False)
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("Sign out", response.text)
+        # In the admin's own session the hint ends the session without asking.
+        self._sign_in()
+        response = self.url_open(f"/oauth/end_session?id_token_hint={admin_token}", allow_redirects=False)
+        self.assertEqual(response.json(), {"message": "Session ended"})
+        self.assertEqual(urlparse(self._authorize().headers["Location"]).path, "/web/login")
 
     def test_disallowed_scope_returns_invalid_scope(self):
         self.authenticate("admin", "admin")
