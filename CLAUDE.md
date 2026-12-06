@@ -81,7 +81,7 @@ The repository root is an **addons directory**, not the module: the module lives
 ## Data Models
 
 ### `auth_oidc.client` — OAuth Applications
-Key fields: `name`, `client_id` (unique, public), `client_secret` (system only, SHA-256 hashed at rest with `sha256$` prefix, shown once at generation; legacy plaintext values migrate on first use via `verify_secret()`), `redirect_uris` (text, one per line, exact match), `post_logout_redirect_uris` (text, one per line, exact match — end_session targets), `allowed_scopes` (m2m → scope), `is_confidential`, `allow_public_spa`, `auto_consent`, `active`, `consent_css`, `access_mode` (internal/all/groups, default internal), `access_group_ids` (m2m → res.groups).
+Key fields: `name`, `client_id` (unique, public), `client_secret` (system only, SHA-256 hashed at rest with `sha256$` prefix, shown once at generation; legacy plaintext values migrate on first use via `verify_secret()`), `redirect_uris` (text, one per line, exact match), `post_logout_redirect_uris` (text, one per line, exact match — end_session targets), `allowed_scopes` (m2m → scope), `is_confidential`, `allow_public_spa`, `auto_consent`, `active`, `consent_css`, `access_mode` (internal/all/groups, default internal), `access_group_ids` (m2m → res.groups), `access_token_format` (opaque/jwt, default opaque), `access_token_audience` (the API's identifier, required for jwt).
 
 `_user_allowed(user)` decides who may sign in (never deactivated or public users). It is checked at authorize, token, refresh, userinfo and introspection.
 
@@ -94,6 +94,8 @@ Fields: `name` (unique), `description`, `active`. Seeded: `openid`, `profile`, `
 Tokens stored as SHA-256 hashes (`token` field). Raw value available only in-memory via `token_value` computed field (context-injected at creation). Fields: `token_type` (access/refresh), `token` (hash), `client_id`, `user_id`, `expires_at`, `scope_ids`, `auth_code_id` (link for replay revocation), `grant_started_at` (when the sign-in was completed; carried over on rotation), `grant_id` (shared by all tokens of one sign-in), `rotated_at` (refresh token already exchanged; kept until expiry to detect reuse).
 
 `rotate_refresh_token()` revokes the whole sign-in (`_revoke_grant()`) when a rotated refresh token is presented again later than `REFRESH_REUSE_GRACE` (10 s).
+
+With `access_token_format=jwt` the access token value is a signed JWT (`_access_token_jwt()`: RFC 9068, `typ: at+jwt`, `aud` = `access_token_audience`); it is stored hashed like an opaque one. The token endpoint checks `_jwt_access_token_problem()` before a code or refresh token is used up.
 
 No token outlives `grant_started_at` + `odoo_oidc.refresh_token_max_days` (default 90). `revoke_for_users(users, reason)` deletes a user's tokens and unused codes; `res.users.write()` calls it on deactivation, password change and 2FA reset.
 

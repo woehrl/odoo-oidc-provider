@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlparse
 
 from odoo.exceptions import ValidationError
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
+from odoo.tools import mute_logger
 
 from ..models.settings import issuer_problem
 
@@ -1013,6 +1014,122 @@ class TestOidcHttp(HttpCase):
         self.url_open("/oauth/token", data={"grant_type": "x", "client_id": "made-up"}, allow_redirects=False)
         self.assertFalse(buckets.search([("key", "like", "made-up")]))
         self.assertEqual(len(buckets.search([("key", "=like", "token:%")])), 2)
+
+    def _code_exchange(self):
+        self.authenticate("admin", "admin")
+        code = self._authorize_and_get_code()["code"][0]
+        return self._token_request(
+            grant_type="authorization_code", code=code,
+            redirect_uri="https://app.local/callback", code_verifier=VALID_VERIFIER,
+        )
+
+    def _jwks_key(self, token):
+        import jwt
+
+        kid = jwt.get_unverified_header(token)["kid"]
+        jwks = self.url_open("/.well-known/jwks.json").json()["keys"]
+        return jwt.algorithms.RSAAlgorithm.from_jwk(json.dumps(next(k for k in jwks if k["kid"] == kid)))
+
+    def test_access_token_stays_opaque_by_default(self):
+        payload = self._code_exchange().json()
+        self.assertEqual(self.client.access_token_format, "opaque")
+        self.assertEqual(payload["access_token"].count("."), 0)
+
+    def test_jwt_access_token_is_for_the_api_not_the_client(self):
+        import jwt
+
+        self.client.write({"access_token_format": "jwt", "access_token_audience": "https://api.app.local"})
+        issuer = self._discovery()["issuer"]
+        payload = self._code_exchange().json()
+        access, id_token = payload["access_token"], payload["id_token"]
+        self.assertEqual(jwt.get_unverified_header(access)["typ"], "at+jwt")
+        claims = jwt.decode(
+            access, key=self._jwks_key(access), algorithms=["RS256"],
+            audience="https://api.app.local", issuer=issuer,
+        )
+        self.assertEqual(claims["sub"], str(self.env.ref("base.user_admin").id))
+        self.assertEqual(claims["client_id"], "http-client")
+        self.assertEqual(set(claims["scope"].split()), {"openid", "email"})
+        self.assertTrue(claims["jti"])
+        self.assertLessEqual(claims["exp"] - claims["iat"], 3600)
+        self.assertNotIn("email", claims)
+        # An API checking the audience rejects the ID token, and the client
+        # rejects the access token where it expects an ID token.
+        with self.assertRaises(jwt.InvalidAudienceError):
+            jwt.decode(id_token, key=self._jwks_key(id_token), algorithms=["RS256"], audience="https://api.app.local")
+        with self.assertRaises(jwt.InvalidAudienceError):
+            jwt.decode(access, key=self._jwks_key(access), algorithms=["RS256"], audience="http-client")
+        self.assertNotEqual(jwt.get_unverified_header(id_token).get("typ"), "at+jwt")
+
+    def test_jwt_access_token_is_stored_hashed_and_works_like_an_opaque_one(self):
+        self.client.write({"access_token_format": "jwt", "access_token_audience": "https://api.app.local"})
+        payload = self._code_exchange().json()
+        access = payload["access_token"]
+        tokens = self.env["auth_oidc.token"]
+        record = tokens.search([("client_id", "=", self.client.id), ("token_type", "=", "access")])
+        self.assertEqual(record.token, hashlib.sha256(access.encode()).hexdigest())
+        self.assertFalse(tokens.search([("token", "=", access)]))
+        bearer = {"Authorization": f"Bearer {access}"}
+        self.assertEqual(self.url_open("/oauth/userinfo", headers=bearer).status_code, 200)
+        introspection = self.url_open(
+            "/oauth/introspect", data={"token": access, "client_id": "http-client"},
+        ).json()
+        self.assertTrue(introspection["active"])
+        # The ID token is not an access token.
+        id_bearer = {"Authorization": f"Bearer {payload['id_token']}"}
+        self.assertEqual(self.url_open("/oauth/userinfo", headers=id_bearer).status_code, 401)
+        # Revocation takes effect at Odoo's own endpoints at once.
+        self.url_open("/oauth/revoke", data={"token": access, "client_id": "http-client"})
+        self.assertEqual(self.url_open("/oauth/userinfo", headers=bearer).status_code, 401)
+        # A refresh yields a JWT again.
+        refreshed = self._token_request(grant_type="refresh_token", refresh_token=payload["refresh_token"]).json()
+        self.assertEqual(refreshed["access_token"].count("."), 2)
+
+    def test_jwt_access_token_lists_groups_when_the_scope_is_granted(self):
+        import jwt
+
+        scope_groups = self.env["auth_oidc.scope"].search([("name", "=", "groups")])
+        scopes = self.scope_openid | scope_groups
+        self.client.write(
+            {
+                "access_token_format": "jwt",
+                "access_token_audience": "https://api.app.local",
+                "allowed_scopes": [(6, 0, scopes.ids)],
+            }
+        )
+        self.env["auth_oidc.consent"].search([("client_id", "=", self.client.id)]).write(
+            {"scope_ids": [(6, 0, scopes.ids)]}
+        )
+        self.authenticate("admin", "admin")
+        code = self._authorize_and_get_code(scope="openid%20groups")["code"][0]
+        access = self._token_request(
+            grant_type="authorization_code", code=code,
+            redirect_uri="https://app.local/callback", code_verifier=VALID_VERIFIER,
+        ).json()["access_token"]
+        claims = jwt.decode(access, options={"verify_signature": False})
+        self.assertIn("base.group_system", claims["groups"])
+
+    @mute_logger("odoo.addons.odoo_oidc_provider.controllers.main")
+    def test_jwt_access_token_without_signing_key_keeps_the_code(self):
+        self.client.write({"access_token_format": "jwt", "access_token_audience": "https://api.app.local"})
+        self.authenticate("admin", "admin")
+        code = self._authorize_and_get_code()["code"][0]
+        keys = self.env["auth_oidc.key"].search([])
+        keys.write({"active": False})
+        request = {
+            "grant_type": "authorization_code", "code": code,
+            "redirect_uri": "https://app.local/callback", "code_verifier": VALID_VERIFIER,
+        }
+        response = self._token_request(**request)
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.json(), {"error": "server_error"})
+        self.assertFalse(self.env["auth_oidc.authorization_code"].find_by_code(code).used)
+        keys.write({"active": True})
+        self.assertEqual(self._token_request(**request).status_code, 200)
+
+    def test_jwt_access_tokens_need_an_audience(self):
+        with self.assertRaises(ValidationError):
+            self.client.access_token_format = "jwt"
 
     def test_disallowed_scope_returns_invalid_scope(self):
         self.authenticate("admin", "admin")
