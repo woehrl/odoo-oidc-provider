@@ -2,6 +2,7 @@ import base64
 import hashlib
 import json
 import logging
+import time
 from datetime import datetime, timezone
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
@@ -11,6 +12,7 @@ from odoo import http, fields
 from odoo.http import request
 from odoo.http.session import logout as session_logout
 
+from ..models.res_users import SESSION_AUTH_METHOD, SESSION_AUTH_TIME
 from ..models.settings import issuer_problem
 
 _logger = logging.getLogger(__name__)
@@ -23,6 +25,14 @@ RATE_LIMIT_DEFAULTS = {
     "revoke": (60, 60),
     "end_session": (30, 60),
 }
+
+# Added to the authorize URL when the user is sent to the login form because
+# the request demanded a fresh sign-in (prompt=login, max_age): the time it was
+# demanded. A sign-in after that moment satisfies the demand, for as long as
+# REAUTH_WINDOW gives the user to complete it.
+REAUTH_PARAM = "oidc_reauth"
+REAUTH_WINDOW = 600
+
 
 def _json_response(payload, status=200, headers=None):
     base_headers = {"Content-Type": "application/json"}
@@ -293,6 +303,43 @@ def _verify_id_token_hint(hint):
     return None
 
 
+def _reauthenticated(session_auth_time, marker):
+    """Whether the session signed in after this very request demanded it."""
+    try:
+        demanded_at = int(marker)
+    except (TypeError, ValueError):
+        return False
+    return (
+        session_auth_time is not None
+        and session_auth_time >= demanded_at
+        and 0 <= int(time.time()) - demanded_at <= REAUTH_WINDOW
+    )
+
+
+def _login_required(prompts, max_age, session_auth_time, marker):
+    """Whether an authorization request demands a new sign-in (OIDC Core
+    §3.1.2.1: prompt=login, max_age). A session whose sign-in time is unknown
+    never satisfies max_age."""
+    if _reauthenticated(session_auth_time, marker):
+        return False
+    if "login" in prompts:
+        return True
+    if max_age is not None:
+        # ">=": max_age=0 asks for a new sign-in every time.
+        return session_auth_time is None or int(time.time()) - session_auth_time >= max_age
+    return False
+
+
+def _force_login(params):
+    """End the session and continue the same authorization request after a
+    new sign-in."""
+    query = {k: v for k, v in params.items() if k not in ("decision", "csrf_token", REAUTH_PARAM)}
+    query[REAUTH_PARAM] = str(int(time.time()))
+    session_logout(request.session, keep_db=True)
+    target = "/oauth/authorize?" + urlencode(query)
+    return request.redirect("/web/login?" + urlencode({"redirect": target}), local=True)
+
+
 def _redirect_error(redirect_uri, error, description=None, state=None):
     """Redirect to redirect_uri with an OAuth2 error response."""
     parsed = urlparse(redirect_uri)
@@ -365,8 +412,9 @@ class OidcController(http.Controller):
                 "none",
             ],
             "code_challenge_methods_supported": pkce_methods,
+            "acr_values_supported": ["1", "2"],
             "claims_supported": [
-                "sub", "iss", "aud", "iat", "exp", "auth_time", "azp",
+                "sub", "iss", "aud", "iat", "exp", "auth_time", "acr", "amr", "azp",
                 "nonce", "at_hash", "user_type",
                 # profile
                 "name", "preferred_username",
@@ -516,13 +564,29 @@ class OidcController(http.Controller):
                 return _redirect_error(redirect_target, "invalid_request",
                                        "code_challenge_method=plain not allowed; use S256", state)
 
+        # prompt is a space-delimited list (OIDC Core §3.1.2.1).
+        prompts = set((prompt or "").split())
+        max_age = None
+        if params.get("max_age") not in (None, ""):
+            try:
+                max_age = int(params["max_age"])
+            except ValueError:
+                max_age = -1
+            if max_age < 0:
+                return _redirect_error(redirect_target, "invalid_request",
+                                       "max_age must be a non-negative integer", state)
+
+        session_auth_time = request.session.get(SESSION_AUTH_TIME)
+        if _login_required(prompts, max_age, session_auth_time, params.get(REAUTH_PARAM)):
+            return _force_login(params)
+
         consent_model = request.env["auth_oidc.consent"].sudo()
         consent = consent_model.search(
             [("user_id", "=", request.env.user.id), ("client_id", "=", client.id)],
             limit=1,
         )
-        consent_needed = prompt == "consent" or not consent or not consent.covers_scopes(requested_scopes)
-        if client.auto_consent and prompt != "consent":
+        consent_needed = "consent" in prompts or not consent or not consent.covers_scopes(requested_scopes)
+        if client.auto_consent and "consent" not in prompts:
             consent_needed = False
 
         if request.httprequest.method == "GET" and consent_needed:
@@ -562,6 +626,11 @@ class OidcController(http.Controller):
             code_challenge=code_challenge,
             code_challenge_method=code_challenge_method or "S256",
             redirect_uri_explicit=bool(redirect_uri),
+            auth_time=(
+                datetime.fromtimestamp(session_auth_time, timezone.utc).replace(tzinfo=None)
+                if session_auth_time else None
+            ),
+            amr=request.env.user._oidc_amr(request.session.get(SESSION_AUTH_METHOD)),
         )
         _log_event("authorization_code", "Issued authorization code", client=client, user=request.env.user)
 
@@ -606,7 +675,7 @@ class OidcController(http.Controller):
             return None
         return client
 
-    def _build_id_token(self, client, user, scope_names, nonce=None, access_token=None):
+    def _build_id_token(self, client, user, scope_names, nonce=None, access_token=None, auth_time=None, amr=None):
         try:
             import jwt  # type: ignore
         except Exception as exc:  # noqa: BLE001
@@ -621,8 +690,10 @@ class OidcController(http.Controller):
         if issuer_error:
             return None, issuer_error
         now_epoch = _utc_epoch(datetime.utcnow())
-        # auth_time is when the user actually authenticated (OIDC Core §2),
-        # not when this token was minted; login_date is Odoo's record of that.
+        # auth_time is when the user's session signed in (OIDC Core §2), not
+        # when this token was minted. It comes with the authorization code; a
+        # session from before that was recorded falls back to the user's
+        # latest sign-in anywhere.
         login_date = user.login_date
         claims = {
             "iss": _issuer_url(),
@@ -633,6 +704,7 @@ class OidcController(http.Controller):
             "auth_time": _utc_epoch(login_date) if login_date else now_epoch,
             "azp": client.client_id,
         }
+        claims.update(request.env["auth_oidc.token"]._authentication_claims(auth_time, amr))
         partner = user.partner_id
         commercial_partner = partner.commercial_partner_id if partner else False
         if nonce:
@@ -787,10 +859,11 @@ class OidcController(http.Controller):
                     [("name", "in", scope_names)]
                 )
                 user = auth_code.user_id.sudo()
-                access = token_model.create_access_token(client, user, scopes, auth_code=auth_code)
+                authentication = {"auth_time": auth_code.auth_time, "amr": auth_code.amr}
+                access = token_model.create_access_token(client, user, scopes, auth_code=auth_code, **authentication)
                 refresh = token_model.create_refresh_token(
                     client, user, scopes, auth_code=auth_code,
-                    grant_started_at=access.grant_started_at, grant_id=access.grant_id,
+                    grant_started_at=access.grant_started_at, grant_id=access.grant_id, **authentication,
                 )
                 access_token_value = access.token_value
                 refresh_token_value = refresh.token_value
@@ -807,6 +880,7 @@ class OidcController(http.Controller):
                         scope_names,
                         nonce=auth_code.nonce,
                         access_token=access_token_value,
+                        **authentication,
                     )
 
                 response = {
@@ -851,6 +925,8 @@ class OidcController(http.Controller):
                         access.user_id.sudo(),
                         scope_names,
                         access_token=access_token_value,
+                        auth_time=access.auth_time,
+                        amr=access.amr,
                     )
                     if id_token:
                         response["id_token"] = id_token
@@ -1105,10 +1181,13 @@ class OidcController(http.Controller):
         if post_logout and client and client.validate_post_logout_uri(post_logout):
             redirect_target = post_logout
 
-        # A verified id_token_hint proves the request comes from an RP we
-        # issued a token to; without it, ask the user before ending the
-        # session (OIDC RP-Initiated Logout 1.0 §6).
-        if request.session.uid and not hint_claims:
+        # A verified id_token_hint for the user of this very session shows
+        # that the RP asking is one that user signed in to. Without a hint, or
+        # with a hint issued for somebody else, ask before ending the session
+        # (OIDC RP-Initiated Logout 1.0 §2, §6): any ID token we ever signed
+        # would otherwise log out whoever opens the link.
+        hint_is_for_session = bool(hint_claims) and hint_claims.get("sub") == str(request.session.uid)
+        if request.session.uid and not hint_is_for_session:
             decision = params.get("decision")
             csrf_ok = request.validate_csrf(params.get("csrf_token") or "")
             if request.httprequest.method == "POST" and decision == "cancel" and csrf_ok:

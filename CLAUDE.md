@@ -120,6 +120,7 @@ Fields: `key` (endpoint:ip[:client_id] — the client part only for a registered
 ### `res.users` / `res.partner` Extensions (`models/res_users.py`)
 - `res.partner.oidc_signup_email` — address the pending invitation/reset link was mailed to (set in `signup_prepare()`, cleared when the contact's e-mail changes).
 - `res.users.oidc_verified_email` — set from the above when the link is redeemed (`signup()` with a token).
+- `res.users._update_last_login()` / `_check_credentials()` record in the Odoo session when and how it signed in (`SESSION_AUTH_TIME`, `SESSION_AUTH_METHOD`); `_oidc_amr(method)` turns that into `amr` values. Codes and tokens carry `auth_time` and `amr`; `auth_oidc.token._authentication_claims()` builds `auth_time`/`amr`/`acr` for the ID token and JWT access tokens.
 - `res.users._oidc_group_claims()` — the `groups` claim: sorted external IDs (`module.name`) of the user's groups incl. implied ones, never display names; groups without an external ID are left out.
 - `res.users._oidc_email_claims()` — `email` is the **login** (never the self-editable contact e-mail; omitted if the login is no address), `email_verified` is true while `oidc_verified_email` equals the login. Used by the ID token and userinfo.
 
@@ -141,12 +142,12 @@ System parameters set via `ir.config_parameter`:
 |------|---------|------|-------------|
 | `/.well-known/openid-configuration` | GET, OPTIONS | public | RFC 8414 discovery document |
 | `/.well-known/jwks.json` | GET, OPTIONS | public | Public signing keys (CORS: `*`) |
-| `/oauth/authorize` | GET, POST | Odoo session | Authorization Code + PKCE flow |
+| `/oauth/authorize` | GET, POST | Odoo session | Authorization Code + PKCE flow; `prompt=login` and `max_age` force a new sign-in (`_login_required()`, `_force_login()`) |
 | `/oauth/token` | POST, OPTIONS | client auth | Token exchange and refresh |
 | `/oauth/userinfo` | GET, OPTIONS | Bearer token | User claims |
 | `/oauth/revoke` | POST, OPTIONS | client auth | RFC 7009 token revocation |
 | `/oauth/introspect` | POST, OPTIONS | client auth | RFC 7662 token introspection |
-| `/oauth/end_session` | GET, POST | public | RP-initiated logout: redirect only to registered post-logout URIs; confirmation page unless a verified `id_token_hint` is presented |
+| `/oauth/end_session` | GET, POST | public | RP-initiated logout: redirect only to registered post-logout URIs; confirmation page unless a verified `id_token_hint` for the signed-in user is presented |
 
 ### CORS Strategy
 - Discovery (`/.well-known/*`): `Access-Control-Allow-Origin: *`
