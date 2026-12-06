@@ -13,6 +13,7 @@ parameter `odoo_oidc.allow_all_scopes_when_unset` is explicitly enabled.
 
 ID Token (when `openid` is granted):
 - `iss`, `sub`, `aud`, `iat`, `exp`, `auth_time`, `azp`
+- `amr`, `acr` (when the sign-in method is known, see `docs/security.md`)
 - `nonce` (only if provided in the authorize request)
 - `user_type` (`public`, `portal`, or `internal`)
 - `at_hash` (when an access token is present during ID Token creation)

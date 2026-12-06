@@ -1,4 +1,11 @@
+import time
+
 from odoo import api, fields, models, tools
+from odoo.http import request
+
+# Kept in the Odoo session: when and how the browser session signed in.
+SESSION_AUTH_TIME = "oidc_auth_time"
+SESSION_AUTH_METHOD = "oidc_auth_method"
 
 
 class ResPartner(models.Model):
@@ -43,6 +50,31 @@ class ResUsers(models.Model):
         help="Mailbox the user proved control of by redeeming an invitation or "
         "password-reset link. The email_verified claim is true while it equals the login.",
     )
+
+    def _check_credentials(self, credential, env):
+        result = super()._check_credentials(credential, env)
+        if request and isinstance(result, dict) and result.get("auth_method"):
+            request.session[SESSION_AUTH_METHOD] = result["auth_method"]
+        return result
+
+    def _update_last_login(self):
+        # Runs right after the credentials were accepted. user.login_date is
+        # the latest sign-in in any browser; auth_time and max_age are about
+        # this session.
+        if request:
+            request.session[SESSION_AUTH_TIME] = int(time.time())
+        return super()._update_last_login()
+
+    def _oidc_amr(self, auth_method):
+        """Authentication method references (RFC 8176) of a session of this
+        user that signed in with ``auth_method``; empty when nothing can be
+        stated. ``mfa``: a user with two-factor authentication only gets a
+        session after the second step (a code, or a device remembered from an
+        earlier code)."""
+        self.ensure_one()
+        if auth_method != "password":
+            return []
+        return ["pwd", "mfa"] if self.sudo()._mfa_type() else ["pwd"]
 
     def write(self, vals):
         result = super().write(vals)

@@ -78,6 +78,8 @@ class OAuthToken(models.Model):
         help="Set on a refresh token once it has been exchanged for a new one. "
         "It is kept until it expires to recognise a later reuse.",
     )
+    auth_time = fields.Datetime(help="When the user's browser session signed in.")
+    amr = fields.Char(help="Space-delimited authentication method references (RFC 8176).")
     grant_started_at = fields.Datetime(
         help="When the sign-in this token goes back to was completed. Refresh "
         "tokens carry it over on rotation; no token outlives this moment by more "
@@ -142,6 +144,22 @@ class OAuthToken(models.Model):
         return issuer.strip().rstrip("/")
 
     @api.model
+    def _authentication_claims(self, auth_time, amr):
+        """``auth_time``, ``amr`` and ``acr`` as far as they are known.
+
+        ``acr`` is "2" when a second factor was part of the sign-in and "1"
+        for a single factor.
+        """
+        claims = {}
+        if auth_time:
+            claims["auth_time"] = int(auth_time.replace(tzinfo=timezone.utc).timestamp())
+        methods = (amr or "").split()
+        if methods:
+            claims["amr"] = methods
+            claims["acr"] = "2" if "mfa" in methods else "1"
+        return claims
+
+    @api.model
     def _jwt_access_token_problem(self):
         """Why a JWT access token cannot be signed right now, or None."""
         try:
@@ -156,7 +174,7 @@ class OAuthToken(models.Model):
         return None
 
     @api.model
-    def _access_token_jwt(self, client, user, scopes, issued_at, expires_at):
+    def _access_token_jwt(self, client, user, scopes, issued_at, expires_at, auth_time=None, amr=None):
         """A signed access token an API can verify on its own (RFC 9068).
 
         It differs from an ID token in its type (``at+jwt``) and its audience
@@ -183,6 +201,7 @@ class OAuthToken(models.Model):
         }
         if "groups" in scope_names:
             claims["groups"] = user._oidc_group_claims()
+        claims.update(self._authentication_claims(auth_time, amr))
         return jwt.encode(
             claims,
             key.private_key_pem,
@@ -193,7 +212,7 @@ class OAuthToken(models.Model):
     @api.model
     def _create_token(
         self, token_type, client, user, scopes, ttl_seconds,
-        auth_code=None, grant_started_at=None, grant_id=None, signed=False,
+        auth_code=None, grant_started_at=None, grant_id=None, signed=False, auth_time=None, amr=None,
     ):
         now = datetime.utcnow()
         grant_started_at = grant_started_at or now
@@ -202,7 +221,7 @@ class OAuthToken(models.Model):
         ).replace(microsecond=0)
         scope_records = self._normalize_scopes(scopes)
         if signed:
-            token_value = self._access_token_jwt(client, user, scope_records, now, expires_at)
+            token_value = self._access_token_jwt(client, user, scope_records, now, expires_at, auth_time, amr)
         else:
             token_value = secrets.token_urlsafe(32)
         hashed = self._hash_token(token_value)
@@ -217,6 +236,8 @@ class OAuthToken(models.Model):
                 "auth_code_id": auth_code.id if auth_code else False,
                 "grant_started_at": fields.Datetime.to_string(grant_started_at),
                 "grant_id": grant_id or secrets.token_hex(16),
+                "auth_time": auth_time,
+                "amr": amr or False,
             }
         )
         # Keep raw token in context only (not persisted) for immediate return.
@@ -225,23 +246,26 @@ class OAuthToken(models.Model):
 
     @api.model
     def create_access_token(
-        self, client, user, scopes, ttl_seconds=3600, auth_code=None, grant_started_at=None, grant_id=None
+        self, client, user, scopes, ttl_seconds=3600,
+        auth_code=None, grant_started_at=None, grant_id=None, auth_time=None, amr=None,
     ):
         """Minimal access token creation helper."""
         return self._create_token(
             "access", client, user, scopes, ttl_seconds,
             auth_code=auth_code, grant_started_at=grant_started_at, grant_id=grant_id,
-            signed=client._signs_access_tokens(),
+            signed=client._signs_access_tokens(), auth_time=auth_time, amr=amr,
         )
 
     @api.model
     def create_refresh_token(
-        self, client, user, scopes, ttl_seconds=30 * 24 * 3600, auth_code=None, grant_started_at=None, grant_id=None
+        self, client, user, scopes, ttl_seconds=30 * 24 * 3600,
+        auth_code=None, grant_started_at=None, grant_id=None, auth_time=None, amr=None,
     ):
         """Minimal refresh token creation helper."""
         return self._create_token(
             "refresh", client, user, scopes, ttl_seconds,
             auth_code=auth_code, grant_started_at=grant_started_at, grant_id=grant_id,
+            auth_time=auth_time, amr=amr,
         )
 
     def _revoke_grant(self, reason):
@@ -356,8 +380,15 @@ class OAuthToken(models.Model):
         user = refresh_token.user_id
         # Tokens from before grant_id existed start a new family here.
         grant_id = refresh_token.grant_id or secrets.token_hex(16)
-        new_access = self.create_access_token(client, user, scopes, grant_started_at=started, grant_id=grant_id)
-        new_refresh = self.create_refresh_token(client, user, scopes, grant_started_at=started, grant_id=grant_id)
+        # A refresh is not a new sign-in: the authentication facts carry over.
+        grant = {
+            "grant_started_at": started,
+            "grant_id": grant_id,
+            "auth_time": refresh_token.auth_time,
+            "amr": refresh_token.amr,
+        }
+        new_access = self.create_access_token(client, user, scopes, **grant)
+        new_refresh = self.create_refresh_token(client, user, scopes, **grant)
         refresh_token.write({"rotated_at": fields.Datetime.now(), "grant_id": grant_id})
         return new_access, new_refresh
 
