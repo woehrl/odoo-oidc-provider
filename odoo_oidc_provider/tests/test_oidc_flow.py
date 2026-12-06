@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import json
+from datetime import datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
 from odoo.exceptions import ValidationError
@@ -416,6 +417,123 @@ class TestEmailClaim(TransactionCase):
         )
         user = self.env["res.users"].search([("login", "=", "free@example.com")])
         self.assertEqual(user._oidc_email_claims(), {"email": "free@example.com", "email_verified": False})
+
+
+@tagged("post_install", "-at_install")
+class TestTokenLifetime(TransactionCase):
+    """Tokens end with the credentials they were obtained with, and refresh
+    tokens cannot keep one sign-in alive beyond the configured limit."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.client = cls.env["auth_oidc.client"].create(
+            {
+                "name": "Lifetime Client",
+                "client_id": "client-lifetime",
+                "redirect_uris": "https://app.local/callback",
+                "is_confidential": False,
+            }
+        )
+        cls.user = new_test_user(cls.env, login="oidc_lifetime", groups="base.group_user")
+        cls.other = new_test_user(cls.env, login="oidc_lifetime_other", groups="base.group_user")
+        cls.scope = cls.env["auth_oidc.scope"].search([("name", "=", "openid")], limit=1)
+        cls.tokens = cls.env["auth_oidc.token"]
+
+    def _issue(self, user, **kwargs):
+        access = self.tokens.create_access_token(self.client, user, self.scope, **kwargs)
+        refresh = self.tokens.create_refresh_token(self.client, user, self.scope, **kwargs)
+        return access, refresh
+
+    def _code(self, user):
+        return self.env["auth_oidc.authorization_code"].create_code(
+            client=self.client, user=user, redirect_uri="https://app.local/callback", scope="openid",
+            code_challenge=_challenge_s256(VALID_VERIFIER), code_challenge_method="S256",
+        )
+
+    def _assert_revoked(self, action, reason):
+        access, refresh = self._issue(self.user)
+        code = self._code(self.user)
+        kept_access, kept_refresh = self._issue(self.other)
+        action()
+        self.assertFalse((access | refresh).exists())
+        self.assertFalse(code.exists(), "unused authorization codes go as well")
+        self.assertTrue((kept_access | kept_refresh).exists(), "other users are not affected")
+        event = self.env["auth_oidc.event"].search(
+            [("event_type", "=", "token_revoked"), ("user_id", "=", self.user.id)], limit=1
+        )
+        self.assertIn(reason, event.description)
+        self.assertNotIn(access.token_value, event.description)
+
+    def test_deactivating_a_user_revokes_tokens(self):
+        self._assert_revoked(lambda: self.user.write({"active": False}), "user deactivated")
+
+    def test_password_change_revokes_tokens(self):
+        self._assert_revoked(lambda: self.user._change_password("an0ther-Passw0rd!"), "password changed")
+
+    def test_password_reset_link_revokes_tokens(self):
+        def reset():
+            self.user.partner_id.signup_prepare(signup_type="reset")
+            token = self.user.partner_id._generate_signup_token()
+            self.env["res.users"].signup({"password": "an0ther-Passw0rd!"}, token)
+
+        self._assert_revoked(reset, "password changed")
+
+    def test_two_factor_reset_revokes_tokens(self):
+        if "totp_secret" not in self.env["res.users"]._fields:
+            self.skipTest("auth_totp is not installed")
+        # What res.users.action_totp_disable() does; the action itself only runs over HTTP.
+        self._assert_revoked(
+            lambda: self.user.sudo().write({"totp_secret": False}), "two-factor authentication reset"
+        )
+
+    def test_unrelated_changes_keep_tokens(self):
+        access, refresh = self._issue(self.user)
+        self.user.write({"name": "Renamed", "active": True})
+        self.assertTrue((access | refresh).exists())
+
+    def test_rotation_keeps_the_start_of_the_sign_in(self):
+        started = datetime.utcnow().replace(microsecond=0) - timedelta(days=80)
+        _access, refresh = self._issue(self.user, grant_started_at=started)
+        # 30 days would lead past the 90-day limit: the token ends with the limit.
+        self.assertEqual(refresh.expires_at, started + timedelta(days=90))
+        new_access, new_refresh = self.tokens.rotate_refresh_token(refresh.token_value, self.client)
+        self.assertTrue(new_access)
+        self.assertEqual(new_refresh.grant_started_at, started)
+        self.assertEqual(new_refresh.expires_at, started + timedelta(days=90))
+        self.assertLessEqual(new_access.expires_at, started + timedelta(days=90))
+
+    def test_sign_in_cannot_be_refreshed_beyond_the_limit(self):
+        self.env["ir.config_parameter"].sudo().set_param("odoo_oidc.refresh_token_max_days", "30")
+        _access, refresh = self._issue(self.user)
+        # A token issued under a longer limit, now past the shortened one.
+        refresh.write(
+            {
+                "grant_started_at": datetime.utcnow() - timedelta(days=31),
+                "expires_at": datetime.utcnow() + timedelta(days=5),
+            }
+        )
+        self.assertEqual(self.tokens.rotate_refresh_token(refresh.token_value, self.client), (False, False))
+        self.assertFalse(refresh.exists())
+
+    def test_tokens_from_before_the_limit_count_from_their_creation(self):
+        _access, refresh = self._issue(self.user)
+        refresh.grant_started_at = False
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE auth_oidc_token SET create_date = %s WHERE id = %s",
+            [datetime.utcnow() - timedelta(days=91), refresh.id],
+        )
+        refresh.invalidate_recordset(["create_date"])
+        self.assertEqual(self.tokens.rotate_refresh_token(refresh.token_value, self.client), (False, False))
+
+    def test_limit_falls_back_to_90_days_when_unusable(self):
+        icp = self.env["ir.config_parameter"].sudo()
+        for value in ("0", "-5", "abc"):
+            icp.set_param("odoo_oidc.refresh_token_max_days", value)
+            self.assertEqual(self.tokens._refresh_max_age(), timedelta(days=90))
+        icp.set_param("odoo_oidc.refresh_token_max_days", "7")
+        self.assertEqual(self.tokens._refresh_max_age(), timedelta(days=7))
 
 
 class TestOidcHttp(HttpCase):
