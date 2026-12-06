@@ -160,6 +160,8 @@ class OAuthToken(models.Model):
             return False
         if not token.user_id or not token.client_id or not token.client_id.active:
             return False
+        if not token.client_id._user_allowed(token.user_id):
+            return False
         return token
 
     @api.model
@@ -184,6 +186,10 @@ class OAuthToken(models.Model):
         ) < datetime.utcnow():
             return False, False
         if not refresh_token.client_id.active or not client.active:
+            return False, False
+        if not client._user_allowed(refresh_token.user_id):
+            # The user was deactivated or lost access to this application.
+            refresh_token.unlink()
             return False, False
 
         scopes = refresh_token.scope_ids

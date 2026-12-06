@@ -27,6 +27,23 @@ constant time. Secrets can therefore only be read at generation time — the
 "Generate Secret" action displays the value once. Plaintext secrets from installs
 prior to this change are migrated to hashes on their first successful use.
 
+## Who may sign in
+
+Every client states which Odoo users may sign in to it (*Who May Sign In* on the
+client form, field `access_mode`):
+
+- **Internal users** (default, also for clients that existed before this setting) —
+  portal users are refused.
+- **All users, including portal.**
+- **Members of selected groups** — any user in at least one of the listed groups
+  (implied groups count).
+
+Deactivated users and the public user are refused in every mode. The check runs when
+the sign-in is authorized (`error=access_denied` to the client, audit event
+`access_denied`) and again at the token endpoint, on refresh, at userinfo and at
+introspection — a user who is deactivated or loses access cannot keep using tokens
+issued earlier.
+
 ## Scopes
 
 Limit scopes per client via `allowed_scopes`; the authorization endpoint filters

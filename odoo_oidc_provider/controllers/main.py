@@ -468,6 +468,11 @@ class OidcController(http.Controller):
 
         # From this point redirect_uri is validated; errors must be returned
         # as redirects per RFC 6749 §4.1.2.1 / OIDC Core §3.1.2.6.
+        if not client._user_allowed(request.env.user):
+            _log_event("access_denied", "User may not sign in to this client", client=client, user=request.env.user)
+            return _redirect_error(redirect_target, "access_denied",
+                                   "This account may not sign in to this application", state)
+
         scopes_asked = (scope or "").split()
         requested_scopes = self._required_scopes(client, scope)
         scope_str = " ".join(requested_scopes)
@@ -747,6 +752,13 @@ class OidcController(http.Controller):
                 if not redirect_ok or not auth_code.consume(code_verifier):
                     return _json_response({"error": "invalid_grant"}, status=400, headers=_cors_headers(origin, client))
 
+                # The user may have been deactivated or lost access to this
+                # client since the code was issued; the code stays consumed.
+                if not client._user_allowed(auth_code.user_id):
+                    _log_event("access_denied", "User may not sign in to this client",
+                               client=client, user=auth_code.user_id)
+                    return _json_response({"error": "invalid_grant"}, status=400, headers=_cors_headers(origin, client))
+
                 scope_names = (auth_code.scope or "").split()
                 scopes = request.env["auth_oidc.scope"].sudo().search(
                     [("name", "in", scope_names)]
@@ -898,6 +910,9 @@ class OidcController(http.Controller):
             active = token.expires_at and fields.Datetime.to_datetime(
                 token.expires_at
             ) > datetime.utcnow()
+            if active and not client._user_allowed(token.user_id):
+                _log_event("token_introspection_failed", "User may not use this client", client=client, user=token.user_id)
+                return _json_response({"active": False}, headers=_cors_headers(origin, client))
             if not active:
                 _log_event("token_introspection_failed", "Expired token", client=client, user=token.user_id)
                 return _json_response({"active": False}, headers=_cors_headers(origin, client))
