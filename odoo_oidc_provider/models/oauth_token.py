@@ -4,6 +4,10 @@ import secrets
 
 from odoo import api, fields, models
 
+# Longest time one sign-in can be kept alive through refresh tokens, in days.
+REFRESH_MAX_DAYS_PARAM = "odoo_oidc.refresh_token_max_days"
+REFRESH_MAX_DAYS_DEFAULT = 90
+
 
 class OAuthScope(models.Model):
     _name = "auth_oidc.scope"
@@ -59,6 +63,11 @@ class OAuthToken(models.Model):
         help="Authorization code this token was issued from; used to revoke "
         "tokens when a code replay is detected (RFC 6749 §4.1.2).",
     )
+    grant_started_at = fields.Datetime(
+        help="When the sign-in this token goes back to was completed. Refresh "
+        "tokens carry it over on rotation; no token outlives this moment by more "
+        "than the configured refresh-token lifetime limit.",
+    )
 
     _auth_oidc_token_unique = models.Constraint(
         "unique(token)",
@@ -99,9 +108,21 @@ class OAuthToken(models.Model):
         return scope_model.search(domain or [])
 
     @api.model
-    def _create_token(self, token_type, client, user, scopes, ttl_seconds, auth_code=None):
+    def _refresh_max_age(self):
+        """Longest time a sign-in can be extended through refresh tokens."""
+        raw = self.env["ir.config_parameter"].sudo().get_param(REFRESH_MAX_DAYS_PARAM)
+        try:
+            days = int(raw)
+        except (TypeError, ValueError):
+            days = 0
+        return timedelta(days=days if days > 0 else REFRESH_MAX_DAYS_DEFAULT)
+
+    @api.model
+    def _create_token(self, token_type, client, user, scopes, ttl_seconds, auth_code=None, grant_started_at=None):
+        now = datetime.utcnow()
+        grant_started_at = grant_started_at or now
         expires_at = fields.Datetime.to_string(
-            datetime.utcnow() + timedelta(seconds=ttl_seconds)
+            min(now + timedelta(seconds=ttl_seconds), grant_started_at + self._refresh_max_age())
         )
         scope_records = self._normalize_scopes(scopes)
         token_value = secrets.token_urlsafe(32)
@@ -115,6 +136,7 @@ class OAuthToken(models.Model):
                 "expires_at": expires_at,
                 "scope_ids": [(6, 0, scope_records.ids)],
                 "auth_code_id": auth_code.id if auth_code else False,
+                "grant_started_at": fields.Datetime.to_string(grant_started_at),
             }
         )
         # Keep raw token in context only (not persisted) for immediate return.
@@ -122,14 +144,44 @@ class OAuthToken(models.Model):
         return record.with_context(token_value_map=token_map, token_value=token_value)
 
     @api.model
-    def create_access_token(self, client, user, scopes, ttl_seconds=3600, auth_code=None):
+    def create_access_token(self, client, user, scopes, ttl_seconds=3600, auth_code=None, grant_started_at=None):
         """Minimal access token creation helper."""
-        return self._create_token("access", client, user, scopes, ttl_seconds, auth_code=auth_code)
+        return self._create_token(
+            "access", client, user, scopes, ttl_seconds, auth_code=auth_code, grant_started_at=grant_started_at
+        )
 
     @api.model
-    def create_refresh_token(self, client, user, scopes, ttl_seconds=30 * 24 * 3600, auth_code=None):
+    def create_refresh_token(
+        self, client, user, scopes, ttl_seconds=30 * 24 * 3600, auth_code=None, grant_started_at=None
+    ):
         """Minimal refresh token creation helper."""
-        return self._create_token("refresh", client, user, scopes, ttl_seconds, auth_code=auth_code)
+        return self._create_token(
+            "refresh", client, user, scopes, ttl_seconds, auth_code=auth_code, grant_started_at=grant_started_at
+        )
+
+    @api.model
+    def revoke_for_users(self, users, reason):
+        """Drop every token and unused authorization code of ``users`` and
+        record why. Returns the number of tokens removed."""
+        tokens = self.sudo().search([("user_id", "in", users.ids)])
+        codes = self.env["auth_oidc.authorization_code"].sudo().search(
+            [("user_id", "in", users.ids), ("used", "=", False)]
+        )
+        events = self.env["auth_oidc.event"].sudo()
+        for user in users:
+            count = len(tokens.filtered(lambda t, user=user: t.user_id == user))
+            if count:
+                events.create(
+                    {
+                        "event_type": "token_revoked",
+                        "description": f"Revoked {count} token(s): {reason}",
+                        "user_id": user.id,
+                    }
+                )
+        total = len(tokens)
+        tokens.unlink()
+        codes.unlink()
+        return total
 
     @api.model
     def revoke_for_auth_code(self, auth_code):
@@ -192,11 +244,18 @@ class OAuthToken(models.Model):
             refresh_token.unlink()
             return False, False
 
+        # Rotation must not keep a sign-in alive forever. Tokens from before
+        # this limit existed count from their own creation.
+        started = refresh_token.grant_started_at or refresh_token.create_date
+        if started + self._refresh_max_age() <= datetime.utcnow():
+            refresh_token.unlink()
+            return False, False
+
         scopes = refresh_token.scope_ids
         client = refresh_token.client_id
         user = refresh_token.user_id
-        new_access = self.create_access_token(client, user, scopes)
-        new_refresh = self.create_refresh_token(client, user, scopes)
+        new_access = self.create_access_token(client, user, scopes, grant_started_at=started)
+        new_refresh = self.create_refresh_token(client, user, scopes, grant_started_at=started)
         refresh_token.unlink()
         return new_access, new_refresh
 

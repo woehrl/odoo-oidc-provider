@@ -116,6 +116,21 @@ Access tokens: 1-hour TTL. Refresh tokens: 30-day TTL, rotated on every use (old
 deleted on rotation). Both token types and authorization codes are stored as SHA-256
 hashes at rest; raw values are returned only at issuance.
 
+Rotation does not keep a sign-in alive forever: every token records when the sign-in
+it goes back to was completed (`grant_started_at`), and no token is valid for more
+than `odoo_oidc.refresh_token_max_days` after that moment (default 90, Settings →
+OIDC Provider → Refresh Token Lifetime Limit). Then the user has to sign in again.
+
+Tokens end with the credentials they were obtained with. All access and refresh
+tokens and unused authorization codes of a user are deleted, with a `token_revoked`
+audit event, when
+
+- the user is deactivated,
+- the user's password is changed (by the user, an administrator or a reset link),
+- the user's two-factor authentication is reset.
+
+Independently of that, a token of a deactivated user is refused wherever it is presented.
+
 Authorization codes are one-time use with a 10-minute TTL. Replaying a consumed code
 revokes all tokens previously issued from it (RFC 6749 §4.1.2). PKCE code verifiers
 must satisfy RFC 7636 (43–128 characters, unreserved set) and are compared in
