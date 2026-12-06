@@ -30,7 +30,7 @@ Userinfo:
 | `profile` | `name` | `name` |
 | `email` | `email` (the login), `email_verified` | Same as ID Token |
 | `org` | `company_id`, `company_name`, `company_vat`, `company_registry`, `company_country`, `company_city`, `company_zip`, `company_street`, `company_street2`, `company_phone`, `partner_id`, `partner_ref` | Same as ID Token |
-| `groups` | `groups` (list of group display names) | `groups` |
+| `groups` | `groups` (list of group external IDs, e.g. `base.group_system`) | `groups` |
 | `address` | `street`, `street2`, `city`, `zip`, `state`, `country` | Same as ID Token |
 | `phone` | `phone`, `mobile` | Same as ID Token |
 | `preferences` | `lang`, `tz` | Same as ID Token |
@@ -45,6 +45,17 @@ The `email` claim:
   link that Odoo mailed to exactly that address. It turns `false` again when the login
   changes. Users who signed up on their own, or who existed before this version and
   have not used such a link since, are `false`.
+
+The `groups` claim:
+
+- It lists the **external IDs** (`module.name`) of the user's groups, implied groups
+  included, sorted. Find a group's external ID in developer mode under
+  *Settings → Technical → External Identifiers* (model `res.groups`).
+- Display names are not used: they are translated, so they would depend on the language
+  a token is built in, and they can be renamed.
+- A group without an external ID — typically one created in the user interface — is
+  **left out**. Give it one (*External Identifiers → New*, model `res.groups`, the
+  group's database ID as record ID, any module name such as `__custom__`) to have it listed.
 
 Notes:
 - Organization and address fields are sourced from the user’s commercial

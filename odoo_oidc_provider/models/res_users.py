@@ -71,6 +71,18 @@ class ResUsers(models.Model):
             partner.user_ids[:1].oidc_verified_email = proven
         return result
 
+    def _oidc_group_claims(self):
+        """The ``groups`` claim: external IDs (``module.name``) of the user's
+        groups, implied groups included.
+
+        Not the display names: those are translated, so they depend on the
+        language a token happens to be built in, and anybody who may edit
+        groups can rename them. A group without an external ID is left out.
+        """
+        self.ensure_one()
+        groups = self.sudo().groups_id
+        return sorted({xml_id for xml_ids in groups._get_external_ids().values() for xml_id in xml_ids})
+
     def _oidc_email_claims(self):
         """The ``email`` and ``email_verified`` claims.
 
