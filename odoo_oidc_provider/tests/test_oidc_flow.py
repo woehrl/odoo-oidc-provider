@@ -536,6 +536,38 @@ class TestTokenLifetime(TransactionCase):
         self.assertEqual(self.tokens._refresh_max_age(), timedelta(days=7))
 
 
+@tagged("post_install", "-at_install")
+class TestGroupsClaim(TransactionCase):
+    """The groups claim lists external IDs, not translatable display names."""
+
+    def test_external_ids_instead_of_names(self):
+        user = new_test_user(self.env, login="oidc_groups", groups="base.group_user,base.group_partner_manager")
+        claim = user._oidc_group_claims()
+        self.assertIn("base.group_user", claim)
+        self.assertIn("base.group_partner_manager", claim)
+        self.assertNotIn("base.group_system", claim)
+        for value in claim:
+            self.assertRegex(value, r"^[a-z0-9_]+\.[A-Za-z0-9_.]+$")
+
+    def test_renaming_a_group_does_not_change_the_claim(self):
+        user = new_test_user(self.env, login="oidc_groups", groups="base.group_user")
+        before = user._oidc_group_claims()
+        self.env.ref("base.group_user").name = "Renamed by an administrator"
+        self.assertEqual(user._oidc_group_claims(), before)
+
+    def test_group_without_external_id_is_left_out(self):
+        user = new_test_user(self.env, login="oidc_groups", groups="base.group_user")
+        before = user._oidc_group_claims()
+        group = self.env["res.groups"].create({"name": "Made in the UI"})
+        user.write({"group_ids": [(4, group.id)]})
+        self.assertEqual(user._oidc_group_claims(), before)
+        # Once it has an external ID it is listed.
+        self.env["ir.model.data"].create(
+            {"module": "__custom__", "name": "group_app_admins", "model": "res.groups", "res_id": group.id}
+        )
+        self.assertEqual(user._oidc_group_claims(), sorted(before + ["__custom__.group_app_admins"]))
+
+
 class TestOidcHttp(HttpCase):
     @classmethod
     def setUpClass(cls):
@@ -706,7 +738,9 @@ class TestOidcHttp(HttpCase):
             self.assertEqual(claims["zip"], "93413")
             self.assertEqual(claims["partner_ref"], "K-1")
             self.assertEqual(claims["company_id"], admin.partner_id.commercial_partner_id.id)
-            self.assertTrue(claims["groups"])
+            self.assertIn("base.group_system", claims["groups"])
+            self.assertIn("base.group_user", claims["groups"], "implied groups are listed")
+            self.assertEqual(claims["groups"], sorted(claims["groups"]))
             self.assertIn("lang", claims)
             # The login "admin" is no address, and the contact's e-mail is never emitted.
             self.assertNotIn("email", claims)

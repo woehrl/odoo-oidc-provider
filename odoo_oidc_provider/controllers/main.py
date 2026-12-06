@@ -653,9 +653,9 @@ class OidcController(http.Controller):
                 if partner.ref:
                     claims["partner_ref"] = partner.ref
         if "groups" in scope_names:
-            group_names = user.all_group_ids.mapped("display_name")
-            if group_names:
-                claims["groups"] = group_names
+            groups = user._oidc_group_claims()
+            if groups:
+                claims["groups"] = groups
         if "address" in scope_names and commercial_partner:
             if commercial_partner.street:
                 claims["street"] = commercial_partner.street
@@ -1000,9 +1000,9 @@ class OidcController(http.Controller):
                     if partner.ref:
                         payload["partner_ref"] = partner.ref
             if "groups" in scopes:
-                group_names = user.all_group_ids.mapped("display_name")
-                if group_names:
-                    payload["groups"] = group_names
+                groups = user._oidc_group_claims()
+                if groups:
+                    payload["groups"] = groups
             if "address" in scopes and commercial_partner:
                 if commercial_partner.street:
                     payload["street"] = commercial_partner.street
