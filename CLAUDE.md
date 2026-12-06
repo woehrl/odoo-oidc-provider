@@ -201,6 +201,7 @@ Query `auth_oidc.event` (Security → Events in admin UI) — all operations are
 - QWeb: `t-esc` and `t-raw` are **silently ignored** in 20.0 (the element renders empty). Use `t-out`; raw output needs a `Markup` value from Python (`_trusted_css()` for the consent-page CSS).
 - Claims removed because Odoo dropped the fields: `mobile` (`res.partner.mobile`, 19.0) and `company_registry` (20.0, replaced by the JSON field `additional_identifiers`).
 - Groups: `user.all_group_ids` (explicit + implied groups, same semantics as `groups_id` up to 18.0; `groups_id` no longer exists) — used by the `groups` claim and by `auth_oidc.client._user_allowed()`. Tests add a user to a group through `group_ids`.
+- Sessions: `Session.logout()` is gone; call `odoo.http.session.logout(session, keep_db=...)` (imported as `session_logout` in the controller).
 - Search views: `<group>` takes no `expand`/`string` attributes. `ir.actions.act_window.target` has no `inline` value any more.
 
 ## Authorization Code + PKCE Flow
