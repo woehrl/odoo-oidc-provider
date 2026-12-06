@@ -109,6 +109,11 @@ Event types: `authorization_code`, `access_denied`, `token_issued`, `token_rotat
 ### `auth_oidc.rate_limit` — Rate Limiting
 Fields: `key` (endpoint:ip[:client_id]), `window_start`, `count`. `register_hit()` returns `(allowed, retry_after_seconds)`.
 
+### `res.users` / `res.partner` Extensions (`models/res_users.py`)
+- `res.partner.oidc_signup_email` — address the pending invitation/reset link was mailed to (set in `signup_prepare()`, cleared when the contact's e-mail changes).
+- `res.users.oidc_verified_email` — set from the above when the link is redeemed (`signup()` with a token).
+- `res.users._oidc_email_claims()` — `email` is the **login** (never the self-editable contact e-mail; omitted if the login is no address), `email_verified` is true while `oidc_verified_email` equals the login. Used by the ID token and userinfo.
+
 ### `res.config.settings` Extension
 System parameters set via `ir.config_parameter`:
 - `odoo_oidc.issuer` (stable https issuer URL; falls back to `web.base.url` when empty)

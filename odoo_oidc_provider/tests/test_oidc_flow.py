@@ -346,6 +346,78 @@ class TestClientAccess(TransactionCase):
         self.assertEqual(self.tokens.rotate_refresh_token(refresh.token_value, self.client), (False, False))
 
 
+@tagged("post_install", "-at_install")
+class TestEmailClaim(TransactionCase):
+    """The email claim is the login, never the contact's self-editable e-mail;
+    email_verified is true once the user redeemed a link mailed to that address."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.user = new_test_user(
+            cls.env, login="jane@example.com", email="jane@example.com", groups="base.group_portal"
+        )
+
+    def _redeem_link(self, signup_type="reset"):
+        partner = self.user.partner_id
+        partner.signup_prepare(signup_type=signup_type)
+        return partner._generate_signup_token()
+
+    def _complete(self, token):
+        self.env["res.users"].signup({"password": "a-New-passw0rd!"}, token)
+
+    def test_email_is_the_login_not_the_contact_address(self):
+        self.user.partner_id.email = "ceo@example.com"
+        self.assertEqual(
+            self.user._oidc_email_claims(), {"email": "jane@example.com", "email_verified": False}
+        )
+
+    def test_no_claim_when_login_is_not_an_address(self):
+        user = new_test_user(self.env, login="oidc_plain_login", email="someone@example.com")
+        self.assertEqual(user._oidc_email_claims(), {})
+
+    def test_verified_after_redeeming_a_link_sent_to_the_login(self):
+        self.assertFalse(self.user._oidc_email_claims()["email_verified"])
+        self._complete(self._redeem_link())
+        self.assertEqual(self.user.oidc_verified_email, "jane@example.com")
+        self.assertTrue(self.user._oidc_email_claims()["email_verified"])
+
+    def test_invitation_link_counts_as_well(self):
+        self._complete(self._redeem_link(signup_type="signup"))
+        self.assertTrue(self.user._oidc_email_claims()["email_verified"])
+
+    def test_link_sent_to_another_address_does_not_verify_the_login(self):
+        self.user.partner_id.email = "other@example.com"
+        self._complete(self._redeem_link())
+        self.assertEqual(self.user.oidc_verified_email, "other@example.com")
+        self.assertFalse(self.user._oidc_email_claims()["email_verified"])
+
+    def test_changing_the_contact_address_after_the_link_was_sent(self):
+        # Link goes to a mailbox the user controls, then the contact address is
+        # switched to the login before the link is redeemed.
+        self.user.partner_id.email = "other@example.com"
+        token = self._redeem_link()
+        self.user.partner_id.email = "jane@example.com"
+        self._complete(token)
+        self.assertFalse(self.user.oidc_verified_email)
+        self.assertFalse(self.user._oidc_email_claims()["email_verified"])
+
+    def test_verification_does_not_follow_a_changed_login(self):
+        self._complete(self._redeem_link())
+        self.user.login = "jane.new@example.com"
+        self.assertEqual(
+            self.user._oidc_email_claims(), {"email": "jane.new@example.com", "email_verified": False}
+        )
+
+    def test_self_signup_without_link_is_not_verified(self):
+        self.env["ir.config_parameter"].sudo().set_str("auth_signup.invitation_scope", "b2c")
+        self.env["res.users"].signup(
+            {"login": "free@example.com", "name": "Free", "password": "a-New-passw0rd!"}
+        )
+        user = self.env["res.users"].search([("login", "=", "free@example.com")])
+        self.assertEqual(user._oidc_email_claims(), {"email": "free@example.com", "email_verified": False})
+
+
 class TestOidcHttp(HttpCase):
     @classmethod
     def setUpClass(cls):
@@ -518,6 +590,9 @@ class TestOidcHttp(HttpCase):
             self.assertEqual(claims["company_id"], admin.partner_id.commercial_partner_id.id)
             self.assertTrue(claims["groups"])
             self.assertIn("lang", claims)
+            # The login "admin" is no address, and the contact's e-mail is never emitted.
+            self.assertNotIn("email", claims)
+            self.assertNotIn("email_verified", claims)
 
     def test_portal_user_refused_unless_client_allows(self):
         new_test_user(self.env, login="oidc_portal_http", groups="base.group_portal")

@@ -44,6 +44,16 @@ the sign-in is authorized (`error=access_denied` to the client, audit event
 introspection — a user who is deactivated or loses access cannot keep using tokens
 issued earlier.
 
+## E-mail claim
+
+`email` is the user's login; the contact's e-mail address is never emitted, because
+users can change it themselves and relying parties commonly match accounts by e-mail.
+`email_verified` reflects a real proof: Odoo remembers the address an invitation or
+password-reset link was mailed to (`res.partner.oidc_signup_email`, cleared whenever the
+contact's e-mail changes) and, when the link is redeemed, stores it as
+`res.users.oidc_verified_email`. The claim is `true` while that address equals the login.
+Relying parties should still key accounts on `sub`, not on `email`.
+
 ## Scopes
 
 Limit scopes per client via `allowed_scopes`; the authorization endpoint filters
