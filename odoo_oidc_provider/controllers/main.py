@@ -9,6 +9,7 @@ from markupsafe import Markup
 
 from odoo import http, fields
 from odoo.http import request
+from odoo.http.session import logout as session_logout
 
 from ..models.settings import issuer_problem
 
@@ -1081,7 +1082,7 @@ class OidcController(http.Controller):
 
         if request.session.uid:
             _log_event("session_ended", "Session ended via end_session", client=client, user=request.env.user)
-            request.session.logout()
+            session_logout(request.session)
 
         if redirect_target:
             if state:

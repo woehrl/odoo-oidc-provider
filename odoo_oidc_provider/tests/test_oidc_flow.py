@@ -464,6 +464,29 @@ class TestOidcHttp(HttpCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["message"], "Session ended")
 
+    def test_end_session_with_own_id_token_ends_the_session(self):
+        self.authenticate("admin", "admin")
+        code = self._authorize_and_get_code()["code"][0]
+        payload = self.url_open(
+            "/oauth/token",
+            data={
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": "https://app.local/callback",
+                "code_verifier": VALID_VERIFIER,
+                "client_id": "http-client",
+            },
+            allow_redirects=False,
+        ).json()
+        response = self.url_open(
+            "/oauth/end_session?id_token_hint=" + payload["id_token"], allow_redirects=False
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"message": "Session ended"})
+        # Signed out: the authorization endpoint sends the browser to the login form.
+        again = self.url_open("/oauth/authorize?response_type=code&client_id=http-client", allow_redirects=False)
+        self.assertIn("/web/login", again.headers.get("Location", ""))
+
     def test_end_session_asks_for_confirmation(self):
         self.authenticate("admin", "admin")
         response = self.url_open("/oauth/end_session", allow_redirects=False)
