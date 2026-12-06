@@ -193,6 +193,17 @@
                                 S256 is enforced when <em>PKCE S256 only</em> is enabled in Settings.
                             </div>
 
+                            <group string="Who May Sign In">
+                                <div class="text-muted mb4" colspan="2">
+                                    Users outside this selection are refused at sign-in, and tokens already issued
+                                    to them stop working. Deactivated users are always refused.
+                                </div>
+                                <field name="access_mode" widget="radio" nolabel="1" colspan="2"/>
+                                <field name="access_group_ids" widget="many2many_tags"
+                                       invisible="access_mode != 'groups'"
+                                       required="access_mode == 'groups'"/>
+                            </group>
+
                             <group string="Redirect URIs">
                                 <div class="text-muted mb4">
                                     Enter one URI per line. Validation is an <strong>exact string match</strong> — no wildcards, no path prefixes.

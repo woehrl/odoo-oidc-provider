@@ -4,7 +4,7 @@ import json
 from urllib.parse import parse_qs, urlparse
 
 from odoo.exceptions import ValidationError
-from odoo.tests import HttpCase, TransactionCase, tagged
+from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
 
 from ..models.settings import issuer_problem
 
@@ -275,6 +275,77 @@ class TestDefaultOnSettings(TransactionCase):
             self.assertTrue(self._shown(name))
 
 
+@tagged("post_install", "-at_install")
+class TestClientAccess(TransactionCase):
+    """Who may sign in to a client: internal users (default), all users, or
+    the members of selected groups. Checked at sign-in and at every token use."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.client = cls.env["auth_oidc.client"].create(
+            {
+                "name": "Access Client",
+                "client_id": "client-access",
+                "redirect_uris": "https://app.local/callback",
+                "is_confidential": False,
+            }
+        )
+        cls.internal = new_test_user(cls.env, login="oidc_internal", groups="base.group_user")
+        cls.portal = new_test_user(cls.env, login="oidc_portal", groups="base.group_portal")
+        cls.scope = cls.env["auth_oidc.scope"].search([("name", "=", "openid")], limit=1)
+        cls.tokens = cls.env["auth_oidc.token"]
+
+    def test_default_is_internal_users_only(self):
+        self.assertEqual(self.client.access_mode, "internal")
+        self.assertTrue(self.client._user_allowed(self.internal))
+        self.assertFalse(self.client._user_allowed(self.portal))
+        self.assertFalse(self.client._user_allowed(self.env.ref("base.public_user")))
+
+    def test_all_users_includes_portal_but_not_public(self):
+        self.client.access_mode = "all"
+        self.assertTrue(self.client._user_allowed(self.internal))
+        self.assertTrue(self.client._user_allowed(self.portal))
+        self.assertFalse(self.client._user_allowed(self.env.ref("base.public_user")))
+
+    def test_selected_groups(self):
+        group = self.env["res.groups"].create({"name": "OIDC Test Group"})
+        self.client.write({"access_mode": "groups", "access_group_ids": [(6, 0, group.ids)]})
+        self.assertFalse(self.client._user_allowed(self.internal))
+        self.internal.write({"groups_id": [(4, group.id)]})
+        self.assertTrue(self.client._user_allowed(self.internal))
+        self.assertFalse(self.client._user_allowed(self.portal))
+
+    def test_groups_mode_needs_a_group(self):
+        with self.assertRaises(ValidationError):
+            self.client.access_mode = "groups"
+
+    def test_deactivated_user_is_refused_in_every_mode(self):
+        self.client.access_mode = "all"
+        self.portal.active = False
+        self.assertFalse(self.client._user_allowed(self.portal))
+
+    def test_tokens_stop_working_when_the_user_is_deactivated(self):
+        access = self.tokens.create_access_token(self.client, self.internal, self.scope)
+        refresh = self.tokens.create_refresh_token(self.client, self.internal, self.scope)
+        self.assertTrue(self.tokens.validate_access_token(access.token_value))
+        self.internal.active = False
+        self.assertFalse(self.tokens.validate_access_token(access.token_value))
+        new_access, new_refresh = self.tokens.rotate_refresh_token(refresh.token_value, self.client)
+        self.assertFalse(new_access)
+        self.assertFalse(new_refresh)
+        self.assertFalse(refresh.exists(), "the refused refresh token is dropped")
+
+    def test_tokens_stop_working_when_access_is_withdrawn(self):
+        self.client.access_mode = "all"
+        access = self.tokens.create_access_token(self.client, self.portal, self.scope)
+        refresh = self.tokens.create_refresh_token(self.client, self.portal, self.scope)
+        self.assertTrue(self.tokens.validate_access_token(access.token_value))
+        self.client.access_mode = "internal"
+        self.assertFalse(self.tokens.validate_access_token(access.token_value))
+        self.assertEqual(self.tokens.rotate_refresh_token(refresh.token_value, self.client), (False, False))
+
+
 class TestOidcHttp(HttpCase):
     @classmethod
     def setUpClass(cls):
@@ -447,6 +518,76 @@ class TestOidcHttp(HttpCase):
             self.assertEqual(claims["company_id"], admin.partner_id.commercial_partner_id.id)
             self.assertTrue(claims["groups"])
             self.assertIn("lang", claims)
+
+    def test_portal_user_refused_unless_client_allows(self):
+        new_test_user(self.env, login="oidc_portal_http", groups="base.group_portal")
+        self.authenticate("oidc_portal_http", "oidc_portal_http")
+        url = (
+            "/oauth/authorize?response_type=code&client_id=http-client"
+            "&redirect_uri=https%3A%2F%2Fapp.local%2Fcallback&scope=openid%20email"
+            f"&code_challenge={_challenge_s256(VALID_VERIFIER)}&code_challenge_method=S256&state=abc"
+        )
+        response = self.url_open(url, allow_redirects=False)
+        self.assertEqual(response.status_code, 303)
+        params = parse_qs(urlparse(response.headers["Location"]).query)
+        self.assertEqual(params["error"], ["access_denied"])
+        self.assertEqual(params["state"], ["abc"])
+        self.assertNotIn("code", params)
+        self.assertTrue(
+            self.env["auth_oidc.event"].search(
+                [("event_type", "=", "access_denied"), ("client_id", "=", self.client.id)]
+            )
+        )
+        # Opened up for portal users, the same request reaches the consent page.
+        self.client.access_mode = "all"
+        response = self.url_open(url, allow_redirects=False)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("HTTP Client", response.text)
+
+    def test_code_not_redeemable_after_access_was_withdrawn(self):
+        self.authenticate("admin", "admin")
+        code = self._authorize_and_get_code()["code"][0]
+        group = self.env["res.groups"].create({"name": "OIDC Nobody"})
+        self.client.write({"access_mode": "groups", "access_group_ids": [(6, 0, group.ids)]})
+        response = self.url_open(
+            "/oauth/token",
+            data={
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": "https://app.local/callback",
+                "code_verifier": VALID_VERIFIER,
+                "client_id": "http-client",
+            },
+            allow_redirects=False,
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"], "invalid_grant")
+
+    def test_userinfo_and_introspection_refuse_a_user_without_access(self):
+        self.authenticate("admin", "admin")
+        code = self._authorize_and_get_code()["code"][0]
+        payload = self.url_open(
+            "/oauth/token",
+            data={
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": "https://app.local/callback",
+                "code_verifier": VALID_VERIFIER,
+                "client_id": "http-client",
+            },
+            allow_redirects=False,
+        ).json()
+        bearer = {"Authorization": f"Bearer {payload['access_token']}"}
+        self.assertEqual(self.url_open("/oauth/userinfo", headers=bearer).status_code, 200)
+        group = self.env["res.groups"].create({"name": "OIDC Nobody"})
+        self.client.write({"access_mode": "groups", "access_group_ids": [(6, 0, group.ids)]})
+        self.assertEqual(self.url_open("/oauth/userinfo", headers=bearer).status_code, 401)
+        introspection = self.url_open(
+            "/oauth/introspect",
+            data={"token": payload["access_token"], "client_id": "http-client"},
+            allow_redirects=False,
+        ).json()
+        self.assertFalse(introspection["active"])
 
     def test_disallowed_scope_returns_invalid_scope(self):
         self.authenticate("admin", "admin")
