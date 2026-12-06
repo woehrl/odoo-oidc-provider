@@ -81,9 +81,11 @@ The repository root is an **addons directory**, not the module: the module lives
 ## Data Models
 
 ### `auth_oidc.client` — OAuth Applications
-Key fields: `name`, `client_id` (unique, public), `client_secret` (system only, SHA-256 hashed at rest with `sha256$` prefix, shown once at generation; legacy plaintext values migrate on first use via `verify_secret()`), `redirect_uris` (text, one per line, exact match), `post_logout_redirect_uris` (text, one per line, exact match — end_session targets), `allowed_scopes` (m2m → scope), `is_confidential`, `allow_public_spa`, `auto_consent`, `active`, `consent_css`.
+Key fields: `name`, `client_id` (unique, public), `client_secret` (system only, SHA-256 hashed at rest with `sha256$` prefix, shown once at generation; legacy plaintext values migrate on first use via `verify_secret()`), `redirect_uris` (text, one per line, exact match), `post_logout_redirect_uris` (text, one per line, exact match — end_session targets), `allowed_scopes` (m2m → scope), `is_confidential`, `allow_public_spa`, `auto_consent`, `active`, `consent_css`, `access_mode` (internal/all/groups, default internal), `access_group_ids` (m2m → res.groups).
 
-Constraint: `is_confidential=True` requires `client_secret`; `allow_public_spa=True` forbids `is_confidential=True`.
+`_user_allowed(user)` decides who may sign in (never deactivated or public users). It is checked at authorize, token, refresh, userinfo and introspection.
+
+Constraint: `is_confidential=True` requires `client_secret`; `allow_public_spa=True` forbids `is_confidential=True`; `access_mode=groups` requires at least one group.
 
 ### `auth_oidc.scope` — OAuth Scopes
 Fields: `name` (unique), `description`, `active`. Seeded: `openid`, `profile`, `email`, `address`, `phone`, `org`, `groups`, `preferences`.
@@ -102,7 +104,7 @@ Unique per `(user_id, client_id)`. Fields: `user_id`, `client_id`, `scope_ids`, 
 
 ### `auth_oidc.event` — Audit Log
 Immutable records. `_order = "create_date desc"`. Fields: `event_type`, `description`, `client_id`, `user_id`, `ip_address`, `user_agent`.
-Event types: `authorization_code`, `token_issued`, `token_rotated`, `token_revoked`, `token_revoke_failed`, `token_introspected`, `token_introspection_failed`, `consent_denied`, `userinfo`, `userinfo_failed`, `client_revoked`, `session_ended`.
+Event types: `authorization_code`, `access_denied`, `token_issued`, `token_rotated`, `token_revoked`, `token_revoke_failed`, `token_introspected`, `token_introspection_failed`, `consent_denied`, `userinfo`, `userinfo_failed`, `client_revoked`, `session_ended`.
 
 ### `auth_oidc.rate_limit` — Rate Limiting
 Fields: `key` (endpoint:ip[:client_id]), `window_start`, `count`. `register_hit()` returns `(allowed, retry_after_seconds)`.

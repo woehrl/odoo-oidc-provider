@@ -54,11 +54,49 @@ class OAuthClient(models.Model):
         help="Marks whether client secrets are expected and validated.",
     )
     active = fields.Boolean(default=True)
+    access_mode = fields.Selection(
+        [
+            ("internal", "Internal users"),
+            ("all", "All users, including portal"),
+            ("groups", "Members of selected groups"),
+        ],
+        string="Who May Sign In",
+        default="internal",
+        required=True,
+        help="Which Odoo users may sign in to this application. Checked when a "
+        "sign-in is authorized and again whenever a token is used or refreshed.",
+    )
+    access_group_ids = fields.Many2many(
+        "res.groups",
+        "auth_oidc_client_group_rel",
+        "client_id",
+        "group_id",
+        string="Allowed Groups",
+    )
 
     _client_id_unique = models.Constraint(
         "unique(client_id)",
         "Client ID must be unique.",
     )
+
+    @api.constrains("access_mode", "access_group_ids")
+    def _check_access_groups(self):
+        for client in self:
+            if client.access_mode == "groups" and not client.access_group_ids:
+                raise ValidationError(_("Select at least one group that may sign in."))
+
+    def _user_allowed(self, user):
+        """Whether ``user`` may sign in to this application."""
+        self.ensure_one()
+        user = user.sudo()
+        if not user or not user.active or user._is_public():
+            return False
+        if self.access_mode == "all":
+            return True
+        if self.access_mode == "groups":
+            # all_group_ids: the user's groups including implied ones
+            return bool(self.sudo().access_group_ids & user.all_group_ids)
+        return user._is_internal()
 
     @api.onchange("allow_public_spa")
     def _onchange_allow_public_spa(self):
