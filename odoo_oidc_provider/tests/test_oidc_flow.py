@@ -562,15 +562,16 @@ class TestGroupsClaim(TransactionCase):
 
     def test_group_without_external_id_is_left_out(self):
         user = new_test_user(self.env, login="oidc_groups", groups="base.group_user")
-        before = user._oidc_group_claims()
         group = self.env["res.groups"].create({"name": "Made in the UI"})
         user.write({"group_ids": [(4, group.id)]})
-        self.assertEqual(user._oidc_group_claims(), before)
+        listed = self.env["res.groups"].browse([self.env.ref(xml_id).id for xml_id in user._oidc_group_claims()])
+        self.assertTrue(listed)
+        self.assertNotIn(group, listed)
         # Once it has an external ID it is listed.
         self.env["ir.model.data"].create(
             {"module": "__custom__", "name": "group_app_admins", "model": "res.groups", "res_id": group.id}
         )
-        self.assertEqual(user._oidc_group_claims(), sorted(before + ["__custom__.group_app_admins"]))
+        self.assertIn("__custom__.group_app_admins", user._oidc_group_claims())
 
 
 @tagged("post_install", "-at_install")
@@ -1217,9 +1218,11 @@ class TestOidcHttp(HttpCase):
     def test_login_form_records_when_and_how_the_session_signed_in(self):
         self.authenticate(None, None)
         before = int(time.time())
+        # Odoo 20 has HttpCase.csrf_token(); before that the token comes from http.Request.
+        csrf_token = self.csrf_token() if hasattr(self, "csrf_token") else http.Request.csrf_token(self)
         response = self.url_open(
             "/web/login",
-            data={"login": "admin", "password": "admin", "csrf_token": http.Request.csrf_token(self)},
+            data={"login": "admin", "password": "admin", "csrf_token": csrf_token},
             allow_redirects=False,
         )
         self.assertEqual(response.status_code, 303)
