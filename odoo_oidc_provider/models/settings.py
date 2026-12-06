@@ -3,6 +3,7 @@ from urllib.parse import urlparse
 from odoo import _, fields, models
 from odoo.exceptions import ValidationError
 
+from .oauth_authorization import EVENT_RETENTION_DAYS_DEFAULT, EVENT_RETENTION_DAYS_PARAM
 from .oauth_token import REFRESH_MAX_DAYS_DEFAULT, REFRESH_MAX_DAYS_PARAM
 
 
@@ -70,6 +71,13 @@ class AuthOidcSettings(models.TransientModel):
         config_parameter=REFRESH_MAX_DAYS_PARAM,
         help="A sign-in can be kept alive through refresh tokens for at most this "
         "many days; after that the user has to sign in again.",
+    )
+
+    event_retention_days = fields.Integer(
+        string="Keep audit events (days)",
+        default=EVENT_RETENTION_DAYS_DEFAULT,
+        config_parameter=EVENT_RETENTION_DAYS_PARAM,
+        help="Audit events older than this are deleted. 0 keeps them for good.",
     )
 
     rate_limit_authorize_limit = fields.Integer(
