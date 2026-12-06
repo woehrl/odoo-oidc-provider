@@ -432,6 +432,14 @@
                             — the default-deny behavior is more secure.
                         </div>
                     </setting>
+                    <setting id="oidc_refresh_token_max_days" string="Refresh Token Lifetime Limit">
+                        <field name="refresh_token_max_days"/> days
+                        <div class="text-muted">
+                            Refresh tokens are valid for 30 days and are replaced on every use.
+                            This limits how long one sign-in can be kept alive that way; afterwards
+                            the user has to sign in again. Values below 1 mean 90 days.
+                        </div>
+                    </setting>
                     <setting id="oidc_consent_css_global" string="Global Consent Page CSS">
                         <field name="consent_css" widget="text"
                                placeholder="/* Applied to every consent page across all clients */&#10;.card { border-radius: 12px; }&#10;.btn-primary { background-color: #714B67; border-color: #714B67; }"/>

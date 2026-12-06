@@ -3,6 +3,8 @@ from urllib.parse import urlparse
 from odoo import _, fields, models
 from odoo.exceptions import ValidationError
 
+from .oauth_token import REFRESH_MAX_DAYS_DEFAULT, REFRESH_MAX_DAYS_PARAM
+
 
 def issuer_problem(issuer, require_https=True):
     """Return a human-readable problem with an issuer URL, or None if it is usable.
@@ -60,6 +62,14 @@ class AuthOidcSettings(models.TransientModel):
         default=False,
         config_parameter="odoo_oidc.allow_all_scopes_when_unset",
         help="If enabled, clients with no allowed scopes configured get all requested scopes.",
+    )
+
+    refresh_token_max_days = fields.Integer(
+        string="Refresh token lifetime limit (days)",
+        default=REFRESH_MAX_DAYS_DEFAULT,
+        config_parameter=REFRESH_MAX_DAYS_PARAM,
+        help="A sign-in can be kept alive through refresh tokens for at most this "
+        "many days; after that the user has to sign in again.",
     )
 
     rate_limit_authorize_limit = fields.Integer(

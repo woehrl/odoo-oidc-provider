@@ -44,6 +44,20 @@ class ResUsers(models.Model):
         "password-reset link. The email_verified claim is true while it equals the login.",
     )
 
+    def write(self, vals):
+        result = super().write(vals)
+        # Tokens must not outlive the credentials they were obtained with.
+        reason = None
+        if "active" in vals and not vals["active"]:
+            reason = "user deactivated"
+        elif "password" in vals:
+            reason = "password changed"
+        elif "totp_secret" in vals and not vals["totp_secret"]:
+            reason = "two-factor authentication reset"
+        if reason:
+            self.env["auth_oidc.token"].revoke_for_users(self, reason)
+        return result
+
     @api.model
     def signup(self, values, token=None):
         partner = self.env["res.partner"]

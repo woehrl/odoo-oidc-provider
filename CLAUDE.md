@@ -91,7 +91,9 @@ Constraint: `is_confidential=True` requires `client_secret`; `allow_public_spa=T
 Fields: `name` (unique), `description`, `active`. Seeded: `openid`, `profile`, `email`, `address`, `phone`, `org`, `groups`, `preferences`.
 
 ### `auth_oidc.token` — Access/Refresh Tokens
-Tokens stored as SHA-256 hashes (`token` field). Raw value available only in-memory via `token_value` computed field (context-injected at creation). Fields: `token_type` (access/refresh), `token` (hash), `client_id`, `user_id`, `expires_at`, `scope_ids`, `auth_code_id` (link for replay revocation).
+Tokens stored as SHA-256 hashes (`token` field). Raw value available only in-memory via `token_value` computed field (context-injected at creation). Fields: `token_type` (access/refresh), `token` (hash), `client_id`, `user_id`, `expires_at`, `scope_ids`, `auth_code_id` (link for replay revocation), `grant_started_at` (when the sign-in was completed; carried over on rotation).
+
+No token outlives `grant_started_at` + `odoo_oidc.refresh_token_max_days` (default 90). `revoke_for_users(users, reason)` deletes a user's tokens and unused codes; `res.users.write()` calls it on deactivation, password change and 2FA reset.
 
 ### `auth_oidc.authorization_code` — PKCE Auth Codes
 One-time use, 10-min TTL, stored as SHA-256 hash (raw via `code_value` computed field, lookup via `find_by_code()`). Replay of a consumed code revokes all tokens issued from it. PKCE verifiers must match RFC 7636 (43–128 chars, unreserved set). Fields: `code` (hash), `client_id`, `user_id`, `redirect_uri`, `redirect_uri_explicit`, `scope`, `nonce`, `code_challenge`, `code_challenge_method` (plain/S256), `expires_at`, `used`.
@@ -121,6 +123,7 @@ System parameters set via `ir.config_parameter`:
 - `odoo_oidc.pkce_require_s256` (default True)
   - Both are on while the parameter is missing; `set_values()` stores an explicit `False` when switched off, because Odoo deletes the parameter of a Boolean saved as False (`DEFAULT_ON_SETTINGS` in `models/settings.py`)
 - `odoo_oidc.allow_all_scopes_when_unset` (default False)
+- `odoo_oidc.refresh_token_max_days` (default 90; values below 1 mean 90)
 - `odoo_oidc.consent_css` (global consent page CSS)
 - `odoo_oidc.rate_limit.<endpoint>.limit` / `.window` (authorize/token/userinfo/introspect/revoke)
 
