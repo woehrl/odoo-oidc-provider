@@ -69,6 +69,12 @@ No changes to `odoo.conf` (the `cors =` setting) are needed.
 6. Server verifies PKCE, issues access token + refresh token.
 7. If `openid` scope was granted, an ID Token (JWT, signed RS256) is also returned.
 
+## Access Tokens
+
+Opaque random strings by default. Per client they can be signed JWTs (RFC 9068,
+`typ: at+jwt`, `aud` = the API's identifier) that an API verifies with the JWKS; see
+`docs/security.md`. Either kind is stored hashed and can be revoked and introspected.
+
 ## ID Token & JWKS
 
 ID Tokens are JWTs signed with the active `auth_oidc.key` (preferred: RS256).

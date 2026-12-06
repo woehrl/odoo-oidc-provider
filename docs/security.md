@@ -144,6 +144,33 @@ revokes all tokens previously issued from it (RFC 6749 §4.1.2). PKCE code verif
 must satisfy RFC 7636 (43–128 characters, unreserved set) and are compared in
 constant time. Consider adding IP/device binding if required by your threat model.
 
+## JWT access tokens
+
+By default access tokens are opaque: an API can only check them by asking Odoo
+(userinfo or introspection). A client can instead be given **JWT access tokens**
+(client form → Access Tokens → JWT, RFC 9068). They are signed with the same keys as
+ID tokens but are a different kind of token:
+
+| | ID token | JWT access token |
+|---|---|---|
+| Header `typ` | not set | `at+jwt` |
+| `aud` | the client ID | the client's *Access Token Audience* — the API's identifier |
+| Meant for | the client, to learn who signed in | the API, to authorize a request |
+
+**Never send an ID token to an API as a bearer token.** An API that accepts ID tokens
+accepts a token made for somebody else. An API accepting JWT access tokens must check
+the signature against the JWKS, `iss`, `exp`, the header `typ: at+jwt` and that `aud`
+is its own identifier.
+
+Claims: `iss`, `sub`, `aud`, `client_id`, `iat`, `exp`, `jti`, `scope`, plus `groups`
+(external IDs) when the `groups` scope was granted. No profile or e-mail data — fetch
+those from userinfo.
+
+The token value is stored hashed like an opaque token, so revocation, introspection
+and userinfo behave the same. An API that verifies the JWT on its own does not see a
+revocation before the token expires (at most one hour); where that matters, call the
+introspection endpoint.
+
 ## Logout (end_session)
 
 `post_logout_redirect_uri` is followed only if it exactly matches one of the client's

@@ -9,6 +9,10 @@ import secrets
 SECRET_HASH_PREFIX = "sha256$"  # noqa: S105 - storage format marker, not a credential
 
 
+# Selection value of auth_oidc.client.access_token_format
+FORMAT_JWT = "jwt"
+
+
 def _hash_secret(raw_secret):
     return SECRET_HASH_PREFIX + hashlib.sha256(raw_secret.encode()).hexdigest()
 
@@ -66,6 +70,21 @@ class OAuthClient(models.Model):
         help="Which Odoo users may sign in to this application. Checked when a "
         "sign-in is authorized and again whenever a token is used or refreshed.",
     )
+    access_token_format = fields.Selection(
+        [("opaque", "Opaque (random string)"), ("jwt", "JWT (RFC 9068)")],
+        string="Access Token Format",
+        default="opaque",
+        required=True,
+        help="Opaque tokens can only be checked by asking Odoo (userinfo, introspection). "
+        "A JWT access token is signed like an ID token, so an API can verify it on its own; "
+        "it is meant for the API named as its audience.",
+    )
+    access_token_audience = fields.Char(
+        string="Access Token Audience",
+        help="Identifier of the API (resource server) that accepts this client's access "
+        "tokens, e.g. https://api.example.com. It becomes the aud claim of JWT access "
+        "tokens; the API must reject tokens issued for any other audience.",
+    )
     access_group_ids = fields.Many2many(
         "res.groups",
         "auth_oidc_client_group_rel",
@@ -77,6 +96,17 @@ class OAuthClient(models.Model):
     _sql_constraints = [
         ("client_id_unique", "unique(client_id)", "Client ID must be unique."),
     ]
+
+    def _signs_access_tokens(self):
+        """Whether this client gets JWT access tokens instead of opaque ones."""
+        self.ensure_one()
+        return self.access_token_format == FORMAT_JWT
+
+    @api.constrains("access_token_format", "access_token_audience")
+    def _check_access_token_audience(self):
+        for client in self:
+            if client._signs_access_tokens() and not (client.access_token_audience or "").strip():
+                raise ValidationError(_("JWT access tokens need an audience: the identifier of the API they are for."))
 
     @api.constrains("access_mode", "access_group_ids")
     def _check_access_groups(self):

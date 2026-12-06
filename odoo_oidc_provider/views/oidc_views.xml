@@ -204,6 +204,21 @@
                                        required="access_mode == 'groups'"/>
                             </group>
 
+                            <group string="Access Tokens">
+                                <field name="access_token_format" widget="radio"/>
+                                <field name="access_token_audience"
+                                       invisible="access_token_format != 'jwt'"
+                                       required="access_token_format == 'jwt'"
+                                       placeholder="https://api.example.com"/>
+                                <div class="text-muted" colspan="2" invisible="access_token_format != 'jwt'">
+                                    The API must check signature (JWKS), issuer, expiry, the header
+                                    <code>typ: at+jwt</code> and that <code>aud</code> is its own identifier.
+                                    An API that only checks the signature would also accept ID tokens.
+                                    A revoked token stays verifiable until it expires (at most one hour);
+                                    use the introspection endpoint where that matters.
+                                </div>
+                            </group>
+
                             <group string="Redirect URIs">
                                 <div class="text-muted mb4">
                                     Enter one URI per line. Validation is an <strong>exact string match</strong> — no wildcards, no path prefixes.
