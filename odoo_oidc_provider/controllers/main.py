@@ -623,9 +623,8 @@ class OidcController(http.Controller):
         commercial_partner = partner.commercial_partner_id if partner else False
         if nonce:
             claims["nonce"] = nonce
-        if "email" in scope_names and user.email:
-            claims["email"] = user.email
-            claims["email_verified"] = False
+        if "email" in scope_names:
+            claims.update(user._oidc_email_claims())
         if "profile" in scope_names:
             claims["name"] = user.name
         claims["user_type"] = _user_type(user)
@@ -972,8 +971,7 @@ class OidcController(http.Controller):
             if "profile" in scopes:
                 payload["name"] = user.name
             if "email" in scopes:
-                payload["email"] = user.email or user.login
-                payload["email_verified"] = False
+                payload.update(user._oidc_email_claims())
             partner = user.partner_id
             commercial_partner = partner.commercial_partner_id if partner else False
             payload["user_type"] = _user_type(user)

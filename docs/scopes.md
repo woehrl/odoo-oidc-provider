@@ -28,7 +28,7 @@ Userinfo:
 | --- | --- | --- |
 | `openid` | Enables ID Token issuance; no additional claims by itself. | No additional claims. |
 | `profile` | `name` | `name` |
-| `email` | `email`, `email_verified` (always `false`) | `email` (falls back to login), `email_verified` (always `false`) |
+| `email` | `email` (the login), `email_verified` | Same as ID Token |
 | `org` | `company_id`, `company_name`, `company_vat`, `company_registry`, `company_country`, `company_city`, `company_zip`, `company_street`, `company_street2`, `company_phone`, `partner_id`, `partner_ref` | Same as ID Token |
 | `groups` | `groups` (list of group display names) | `groups` |
 | `address` | `street`, `street2`, `city`, `zip`, `state`, `country` | Same as ID Token |
@@ -40,6 +40,17 @@ Changes in the Odoo 19.0 branch compared with 18.0:
 - `mobile` is no longer emitted: `res.partner.mobile` was removed in Odoo 19.0, a contact has a single `phone`.
 - `company_registry` is still emitted here; Odoo 20.0 removes the field, so the `20.0` branch drops the claim.
 - `groups` still lists the display names of all (explicit and implied) groups, but Odoo renamed and regrouped its groups in 19.0 (for example `Administration / Settings` became `Role / Administrator`). Relying parties that evaluate group names need to be adjusted.
+
+The `email` claim:
+
+- It is the user's **login**, not the e-mail address of the contact. Users can edit
+  the contact address themselves (preferences, portal), so an application that matches
+  accounts by e-mail would let one user take over another user's account.
+- If the login is not an e-mail address, no `email` and no `email_verified` claim is emitted.
+- `email_verified` is `true` once the user has redeemed an invitation or password-reset
+  link that Odoo mailed to exactly that address. It turns `false` again when the login
+  changes. Users who signed up on their own, or who existed before this version and
+  have not used such a link since, are `false`.
 
 Notes:
 - Organization and address fields are sourced from the user’s commercial
