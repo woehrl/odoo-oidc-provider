@@ -816,6 +816,34 @@ class TestOidcHttp(HttpCase):
         ).json()
         self.assertFalse(introspection["active"])
 
+    def test_refresh_returns_new_tokens_and_an_id_token(self):
+        self.authenticate("admin", "admin")
+        code = self._authorize_and_get_code()["code"][0]
+        first = self.url_open(
+            "/oauth/token",
+            data={
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": "https://app.local/callback",
+                "code_verifier": VALID_VERIFIER,
+                "client_id": "http-client",
+            },
+            allow_redirects=False,
+        ).json()
+        response = self.url_open(
+            "/oauth/token",
+            data={"grant_type": "refresh_token", "refresh_token": first["refresh_token"], "client_id": "http-client"},
+            allow_redirects=False,
+        )
+        self.assertEqual(response.status_code, 200)
+        second = response.json()
+        self.assertNotEqual(second["access_token"], first["access_token"])
+        self.assertNotEqual(second["refresh_token"], first["refresh_token"])
+        segment = second["id_token"].split(".")[1]
+        claims = json.loads(base64.urlsafe_b64decode(segment + "=" * (-len(segment) % 4)))
+        self.assertEqual(claims["sub"], str(self.env.ref("base.user_admin").id))
+        self.assertNotIn("nonce", claims)
+
     def test_disallowed_scope_returns_invalid_scope(self):
         self.authenticate("admin", "admin")
         params = self._authorize_and_get_code(scope="profile")

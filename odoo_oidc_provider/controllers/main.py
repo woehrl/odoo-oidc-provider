@@ -592,7 +592,7 @@ class OidcController(http.Controller):
             return None
         return client
 
-    def _build_id_token(self, client, user, scope_names, nonce, access_token=None):
+    def _build_id_token(self, client, user, scope_names, nonce=None, access_token=None):
         try:
             import jwt  # type: ignore
         except Exception as exc:  # noqa: BLE001
