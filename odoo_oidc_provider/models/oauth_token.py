@@ -1,8 +1,9 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import hashlib
 import secrets
 
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
 # Longest time one sign-in can be kept alive through refresh tokens, in days.
 REFRESH_MAX_DAYS_PARAM = "odoo_oidc.refresh_token_max_days"
@@ -133,16 +134,79 @@ class OAuthToken(models.Model):
         return timedelta(days=days if days > 0 else REFRESH_MAX_DAYS_DEFAULT)
 
     @api.model
+    def _issuer(self):
+        """Issuer for tokens built here: what the controller resolved for the
+        current request, else the configured issuer."""
+        issuer = self.env.context.get("oidc_issuer")
+        if not issuer:
+            icp = self.env["ir.config_parameter"].sudo()
+            issuer = icp.get_param("odoo_oidc.issuer") or icp.get_param("web.base.url") or ""
+        return issuer.strip().rstrip("/")
+
+    @api.model
+    def _jwt_access_token_problem(self):
+        """Why a JWT access token cannot be signed right now, or None."""
+        try:
+            import jwt  # noqa: F401
+        except Exception as exc:  # noqa: BLE001 - optional dependency missing
+            return f"JWT library missing: {exc}"
+        key = self.env["auth_oidc.key"].sudo().get_active_signing_key()
+        if not key:
+            return "No active signing key"
+        if not key.private_key_pem:
+            return "Signing key missing secret material"
+        return None
+
+    @api.model
+    def _access_token_jwt(self, client, user, scopes, issued_at, expires_at):
+        """A signed access token an API can verify on its own (RFC 9068).
+
+        It differs from an ID token in its type (``at+jwt``) and its audience
+        (the API, not the client), so neither can be passed off as the other.
+        The value is stored hashed like an opaque token, which keeps
+        revocation, introspection and userinfo working unchanged.
+        """
+        problem = self._jwt_access_token_problem()
+        if problem:
+            raise UserError(problem)
+        import jwt
+
+        key = self.env["auth_oidc.key"].sudo().get_active_signing_key()
+        scope_names = scopes.mapped("name")
+        claims = {
+            "iss": self._issuer(),
+            "sub": str(user.id),
+            "aud": client.access_token_audience.strip(),
+            "client_id": client.client_id,
+            "iat": int(issued_at.replace(tzinfo=timezone.utc).timestamp()),
+            "exp": int(expires_at.replace(tzinfo=timezone.utc).timestamp()),
+            "jti": secrets.token_urlsafe(16),
+            "scope": " ".join(scope_names),
+        }
+        if "groups" in scope_names:
+            claims["groups"] = user._oidc_group_claims()
+        return jwt.encode(
+            claims,
+            key.private_key_pem,
+            algorithm=key.alg,
+            headers={"kid": key.kid, "alg": key.alg, "typ": "at+jwt"},
+        )
+
+    @api.model
     def _create_token(
-        self, token_type, client, user, scopes, ttl_seconds, auth_code=None, grant_started_at=None, grant_id=None
+        self, token_type, client, user, scopes, ttl_seconds,
+        auth_code=None, grant_started_at=None, grant_id=None, signed=False,
     ):
         now = datetime.utcnow()
         grant_started_at = grant_started_at or now
-        expires_at = fields.Datetime.to_string(
-            min(now + timedelta(seconds=ttl_seconds), grant_started_at + self._refresh_max_age())
-        )
+        expires_at = min(
+            now + timedelta(seconds=ttl_seconds), grant_started_at + self._refresh_max_age()
+        ).replace(microsecond=0)
         scope_records = self._normalize_scopes(scopes)
-        token_value = secrets.token_urlsafe(32)
+        if signed:
+            token_value = self._access_token_jwt(client, user, scope_records, now, expires_at)
+        else:
+            token_value = secrets.token_urlsafe(32)
         hashed = self._hash_token(token_value)
         record = self.create(
             {
@@ -150,7 +214,7 @@ class OAuthToken(models.Model):
                 "token": hashed,
                 "client_id": client.id,
                 "user_id": user.id,
-                "expires_at": expires_at,
+                "expires_at": fields.Datetime.to_string(expires_at),
                 "scope_ids": [(6, 0, scope_records.ids)],
                 "auth_code_id": auth_code.id if auth_code else False,
                 "grant_started_at": fields.Datetime.to_string(grant_started_at),
@@ -169,6 +233,7 @@ class OAuthToken(models.Model):
         return self._create_token(
             "access", client, user, scopes, ttl_seconds,
             auth_code=auth_code, grant_started_at=grant_started_at, grant_id=grant_id,
+            signed=client._signs_access_tokens(),
         )
 
     @api.model

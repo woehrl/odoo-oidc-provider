@@ -732,11 +732,19 @@ class OidcController(http.Controller):
                 return rl_guard
 
             grant_type = params.get("grant_type")
-            token_model = request.env["auth_oidc.token"].sudo()
+            token_model = request.env["auth_oidc.token"].sudo().with_context(oidc_issuer=_issuer_url())
             code_model = request.env["auth_oidc.authorization_code"].sudo()
             client = self._authenticate_client(params)
             if not client:
                 return _json_response({"error": "invalid_client"}, status=401, headers=_cors_headers(origin))
+
+            if client._signs_access_tokens():
+                # Check before a code or refresh token is used up: a JWT that
+                # cannot be signed must not cost the client its grant.
+                problem = _issuer_error() or token_model._jwt_access_token_problem()
+                if problem:
+                    _logger.error("Cannot issue JWT access tokens for client %s: %s", client.client_id, problem)
+                    return _json_response({"error": "server_error"}, status=500, headers=_cors_headers(origin, client))
 
             if grant_type == "authorization_code":
                 code_value = params.get("code")
