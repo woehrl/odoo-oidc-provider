@@ -28,12 +28,23 @@ Userinfo:
 | --- | --- | --- |
 | `openid` | Enables ID Token issuance; no additional claims by itself. | No additional claims. |
 | `profile` | `name` | `name` |
-| `email` | `email`, `email_verified` (always `false`) | `email` (falls back to login), `email_verified` (always `false`) |
+| `email` | `email` (the login), `email_verified` | Same as ID Token |
 | `org` | `company_id`, `company_name`, `company_vat`, `company_registry`, `company_country`, `company_city`, `company_zip`, `company_street`, `company_street2`, `company_phone`, `partner_id`, `partner_ref` | Same as ID Token |
 | `groups` | `groups` (list of group display names) | `groups` |
 | `address` | `street`, `street2`, `city`, `zip`, `state`, `country` | Same as ID Token |
 | `phone` | `phone`, `mobile` | Same as ID Token |
 | `preferences` | `lang`, `tz` | Same as ID Token |
+
+The `email` claim:
+
+- It is the user's **login**, not the e-mail address of the contact. Users can edit
+  the contact address themselves (preferences, portal), so an application that matches
+  accounts by e-mail would let one user take over another user's account.
+- If the login is not an e-mail address, no `email` and no `email_verified` claim is emitted.
+- `email_verified` is `true` once the user has redeemed an invitation or password-reset
+  link that Odoo mailed to exactly that address. It turns `false` again when the login
+  changes. Users who signed up on their own, or who existed before this version and
+  have not used such a link since, are `false`.
 
 Notes:
 - Organization and address fields are sourced from the user’s commercial
