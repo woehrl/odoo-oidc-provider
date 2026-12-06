@@ -916,6 +916,35 @@ class TestOidcHttp(HttpCase):
         ).json()
         self.assertFalse(introspection["active"])
 
+    def test_revoke_answers_200_and_logs_the_event(self):
+        self.authenticate("admin", "admin")
+        code = self._authorize_and_get_code()["code"][0]
+        payload = self.url_open(
+            "/oauth/token",
+            data={
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": "https://app.local/callback",
+                "code_verifier": VALID_VERIFIER,
+                "client_id": "http-client",
+            },
+            allow_redirects=False,
+        ).json()
+        response = self.url_open(
+            "/oauth/revoke", data={"token": payload["access_token"], "client_id": "http-client"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.env["auth_oidc.token"].validate_access_token(payload["access_token"]))
+        event = self.env["auth_oidc.event"].search(
+            [("event_type", "=", "token_revoked"), ("client_id", "=", self.client.id)], limit=1
+        )
+        self.assertEqual(event.user_id, self.env.ref("base.user_admin"))
+        # RFC 7009: an unknown token is not an error either.
+        again = self.url_open(
+            "/oauth/revoke", data={"token": payload["access_token"], "client_id": "http-client"},
+        )
+        self.assertEqual(again.status_code, 200)
+
     def test_refresh_returns_new_tokens_and_an_id_token(self):
         self.authenticate("admin", "admin")
         code = self._authorize_and_get_code()["code"][0]

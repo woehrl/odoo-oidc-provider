@@ -885,8 +885,9 @@ class OidcController(http.Controller):
             hashed = token_model._hash_token(token_value)
             token = token_model.search([("token", "=", hashed)], limit=1)
             if token and token.client_id == client:
+                user = token.user_id
                 token.unlink()
-                _log_event("token_revoked", "Token revoked", client=client, user=token.user_id)
+                _log_event("token_revoked", "Token revoked", client=client, user=user)
             else:
                 _log_event("token_revoke_failed", "No token revoked", client=client, user=None)
             return _json_response({}, headers=_cors_headers(origin, client))
