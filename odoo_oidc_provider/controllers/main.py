@@ -334,6 +334,16 @@ def _force_login(params):
     return request.redirect("/web/login?" + urlencode({"redirect": target}), local=True)
 
 
+def _render_page(template, values):
+    """Render one of the pages that act on a click (consent, sign in again,
+    sign out). They must never be shown inside a frame: a page that embeds
+    them invisibly could make the user click a button without seeing it."""
+    response = request.render(template, values)
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+    return response
+
+
 def _redirect_error(redirect_uri, error, description=None, state=None):
     """Redirect to redirect_uri with an OAuth2 error response."""
     parsed = urlparse(redirect_uri)
@@ -466,7 +476,7 @@ class OidcController(http.Controller):
         return _json_response({"keys": keys}, headers=_cors_public_headers())
 
     def _render_consent(self, client, scopes, params):
-        return request.render(
+        return _render_page(
             "odoo_oidc_provider.consent_page",
             {
                 "client": client,
@@ -579,7 +589,7 @@ class OidcController(http.Controller):
             if decision == "cancel":
                 return _redirect_error(redirect_target, "access_denied",
                                        "The user did not sign in again", state)
-            return request.render(
+            return _render_page(
                 "odoo_oidc_provider.reauth_confirm_page",
                 {"client": client, "params": {k: v for k, v in params.items() if k not in ("decision", "csrf_token")}},
             )
@@ -1223,7 +1233,7 @@ class OidcController(http.Controller):
                     for k in ("post_logout_redirect_uri", "client_id", "id_token_hint", "state")
                     if params.get(k)
                 }
-                return request.render(
+                return _render_page(
                     "odoo_oidc_provider.logout_confirm_page",
                     {"client": client, "params": safe_params},
                 )
