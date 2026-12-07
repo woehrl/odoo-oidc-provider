@@ -86,10 +86,15 @@ happened and by which method. Both travel with the authorization code and the to
 
 The authorization endpoint honours
 
-- `prompt=login` — the session is ended and the user signs in again before the request
-  continues;
+- `prompt=login` — the user signs in again before the request continues;
 - `max_age=N` — the same if the session signed in `N` seconds ago or more, or if its
   sign-in time is unknown. `max_age=0` always asks.
+
+Signing in again means ending the current Odoo session, so it is never done on the
+request alone: any web page can send a browser to the authorization endpoint with
+`prompt=login`. A page names the application and asks first. *Sign in again* (a
+CSRF-protected POST) ends the session and continues on the login form; *Cancel*
+returns `error=access_denied` to the application and leaves the session as it was.
 
 A relying party that asks for either must still check `auth_time` in the ID token: both
 are request parameters, and whoever sits at the browser can leave them out.
@@ -213,7 +218,11 @@ Built-in buckets for authorize, token, userinfo, introspect, revoke and end_sess
 A bucket is keyed by endpoint and client address; for authorize, token, introspect and
 revoke also by the client the request names, provided such a client is registered — so
 applications behind one address do not use up each other's budget, and made-up client
-IDs do not create buckets. The limit is applied before the client is authenticated. Defaults (configurable via system parameters
+IDs do not create buckets. The limit is applied before the client is authenticated.
+A hit is counted in a short transaction of its own (READ COMMITTED), committed before
+the request goes on: concurrent requests for one bucket wait for each other for a few
+statements instead of failing, and a request Odoo runs again after a serialization
+error counts twice. Defaults (configurable via system parameters
 `odoo_oidc.rate_limit.<bucket>.limit` / `.window`):
 
 | Bucket | Limit | Window |

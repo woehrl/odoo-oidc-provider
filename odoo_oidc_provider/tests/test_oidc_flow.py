@@ -4,9 +4,9 @@ import json
 import time
 from datetime import datetime, timedelta
 from unittest.mock import patch
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, parse_qsl, urlparse
 
-from odoo import http
+from odoo import fields, http
 from odoo.exceptions import ValidationError
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
 from odoo.tools import mute_logger
@@ -1038,6 +1038,22 @@ class TestOidcHttp(HttpCase):
         self.assertFalse(buckets.search([("key", "like", "made-up")]))
         self.assertEqual(len(buckets.search([("key", "=like", "token:%")])), 2)
 
+    def test_rate_limit_answers_429_over_the_limit(self):
+        self.env["ir.config_parameter"].sudo().set_str("odoo_oidc.rate_limit.token.limit", "2")
+        codes = [self._token_request(grant_type="unsupported").status_code for _ in range(3)]
+        self.assertEqual(codes, [400, 400, 429])
+
+    def test_rate_limit_window_starts_again_in_the_same_bucket(self):
+        buckets = self.env["auth_oidc.rate_limit"]
+        self.assertEqual(buckets.register_hit("test:window", 1, 60), (True, 0))
+        allowed, retry_after = buckets.register_hit("test:window", 1, 60)
+        self.assertFalse(allowed)
+        self.assertTrue(1 <= retry_after <= 60)
+        later = fields.Datetime.now() + timedelta(seconds=61)
+        with patch.object(fields.Datetime, "now", return_value=later):
+            self.assertEqual(buckets.register_hit("test:window", 1, 60), (True, 0))
+        self.assertEqual(len(buckets.search([("key", "=", "test:window")])), 1)
+
     def _code_exchange(self):
         self.authenticate("admin", "admin")
         code = self._authorize_and_get_code()["code"][0]
@@ -1163,13 +1179,30 @@ class TestOidcHttp(HttpCase):
         )
         return signed_in
 
-    def _authorize(self, extra=""):
-        return self.url_open(
+    def _authorize_url(self, extra=""):
+        return (
             "/oauth/authorize?response_type=code&client_id=http-client"
             "&redirect_uri=https%3A%2F%2Fapp.local%2Fcallback&scope=openid%20email"
-            f"&code_challenge={_challenge_s256(VALID_VERIFIER)}&code_challenge_method=S256&state=abc{extra}",
-            allow_redirects=False,
+            f"&code_challenge={_challenge_s256(VALID_VERIFIER)}&code_challenge_method=S256&state=abc{extra}"
         )
+
+    def _authorize(self, extra=""):
+        return self.url_open(self._authorize_url(extra), allow_redirects=False)
+
+    def _answer_sign_in_page(self, extra, decision):
+        """Submit the sign-in-again page of an authorize request as the browser does."""
+        # Odoo 20 has HttpCase.csrf_token(); before that the token comes from http.Request.
+        csrf_token = self.csrf_token() if hasattr(self, "csrf_token") else http.Request.csrf_token(self)
+        data = dict(parse_qsl(urlparse(self._authorize_url(extra)).query), decision=decision, csrf_token=csrf_token)
+        return self.url_open("/oauth/authorize", data=data, allow_redirects=False)
+
+    def _demand_sign_in(self, extra):
+        """An authorize request that demands a new sign-in: the page asks, the
+        user confirms. Returns the authorize URL the login form continues with."""
+        page = self._authorize(extra)
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("Sign in again", page.text)
+        return self._assert_sent_to_login(self._answer_sign_in_page(extra, "sign_in_again"))
 
     def _assert_code(self, response):
         self.assertEqual(response.status_code, 303)
@@ -1238,7 +1271,7 @@ class TestOidcHttp(HttpCase):
 
     def test_prompt_login_demands_a_new_sign_in(self):
         self._sign_in(seconds_ago=30)
-        target = self._assert_sent_to_login(self._authorize("&prompt=login"))
+        target = self._demand_sign_in("&prompt=login")
         # The old session is gone ...
         self.assertEqual(urlparse(self._authorize().headers["Location"]).path, "/web/login")
         # ... and after signing in again the same request goes through.
@@ -1246,30 +1279,58 @@ class TestOidcHttp(HttpCase):
         code = self._assert_code(self.url_open(target, allow_redirects=False))
         self.assertTrue(self._exchange(code)["id_token"])
 
+    def test_a_link_demanding_a_new_sign_in_does_not_end_the_session(self):
+        # Any web page can send the browser here with prompt=login or max_age=0.
+        self._sign_in(seconds_ago=30)
+        for extra in ("&prompt=login", "&max_age=0"):
+            page = self._authorize(extra)
+            self.assertEqual(page.status_code, 200)
+            self.assertIn("HTTP Client", page.text)
+            self._assert_code(self._authorize())
+
+    def test_declining_to_sign_in_again(self):
+        self._sign_in(seconds_ago=30)
+        response = self._answer_sign_in_page("&prompt=login", "cancel")
+        self.assertEqual(response.status_code, 303)
+        location = urlparse(response.headers["Location"])
+        self.assertEqual(location._replace(query="").geturl(), "https://app.local/callback")
+        params = parse_qs(location.query)
+        self.assertEqual(params["error"], ["access_denied"])
+        self.assertEqual(params["state"], ["abc"])
+        self._assert_code(self._authorize())
+
+    def test_signing_in_again_needs_the_csrf_token(self):
+        self._sign_in(seconds_ago=30)
+        data = dict(parse_qsl(urlparse(self._authorize_url("&prompt=login")).query), decision="sign_in_again")
+        with mute_logger("odoo.http"):
+            response = self.url_open("/oauth/authorize", data=data, allow_redirects=False)
+        self.assertEqual(response.status_code, 400)
+        self._assert_code(self._authorize())
+
     def test_prompt_login_is_not_satisfied_by_an_older_sign_in(self):
         now = int(time.time())
         self._sign_in(seconds_ago=3600)
-        self._assert_sent_to_login(self._authorize(f"&prompt=login&oidc_reauth={now - 10}"))
+        self._demand_sign_in(f"&prompt=login&oidc_reauth={now - 10}")
         # A marker from long ago does not help either, whatever the session's age.
         self._sign_in(seconds_ago=700)
-        self._assert_sent_to_login(self._authorize(f"&prompt=login&oidc_reauth={now - 800}"))
+        self._demand_sign_in(f"&prompt=login&oidc_reauth={now - 800}")
         self._sign_in(seconds_ago=700)
-        self._assert_sent_to_login(self._authorize("&prompt=login&oidc_reauth=tomorrow"))
+        self._demand_sign_in("&prompt=login&oidc_reauth=tomorrow")
 
     def test_max_age(self):
         self._sign_in(seconds_ago=120)
         self._assert_code(self._authorize("&max_age=3600"))
-        self._assert_sent_to_login(self._authorize("&max_age=60"))
+        self._demand_sign_in("&max_age=60")
         # max_age=0 always asks, and is satisfied by the sign-in that follows.
         self._sign_in()
-        target = self._assert_sent_to_login(self._authorize("&max_age=0"))
+        target = self._demand_sign_in("&max_age=0")
         self._sign_in(seconds_ago=-1)
         self._assert_code(self.url_open(target, allow_redirects=False))
 
     def test_max_age_needs_a_known_sign_in_time(self):
         self.authenticate("admin", "admin")  # a session from before sign-in times were recorded
         self._assert_code(self._authorize())
-        self._assert_sent_to_login(self._authorize("&max_age=86400"))
+        self._demand_sign_in("&max_age=86400")
 
     def test_max_age_must_be_a_number(self):
         self._sign_in()
