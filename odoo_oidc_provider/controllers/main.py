@@ -14,7 +14,7 @@ from odoo.http import request
 from odoo.http.session import logout as session_logout
 from odoo.sql_db import PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
 
-from ..models.res_users import SESSION_AUTH_METHOD, SESSION_AUTH_TIME
+from ..models.res_users import SESSION_AUTH_AMR, SESSION_AUTH_TIME
 from ..models.settings import issuer_problem
 
 _logger = logging.getLogger(__name__)
@@ -650,7 +650,8 @@ class OidcController(http.Controller):
                 datetime.fromtimestamp(session_auth_time, timezone.utc).replace(tzinfo=None)
                 if session_auth_time else None
             ),
-            amr=request.env.user._oidc_amr(request.session.get(SESSION_AUTH_METHOD)),
+            # Recorded at sign-in; sessions from before that report no amr.
+            amr=request.session.get(SESSION_AUTH_AMR) or None,
         )
         _log_event("authorization_code", "Issued authorization code", client=client, user=request.env.user)
 
