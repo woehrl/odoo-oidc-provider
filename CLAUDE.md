@@ -115,7 +115,7 @@ Immutable records. `_order = "create_date desc"`. Fields: `event_type`, `descrip
 Event types: `authorization_code`, `access_denied`, `token_issued`, `token_rotated`, `token_revoked`, `token_revoke_failed`, `token_introspected`, `token_introspection_failed`, `consent_denied`, `userinfo`, `userinfo_failed`, `client_revoked`, `session_ended`.
 
 ### `auth_oidc.rate_limit` — Rate Limiting
-Fields: `key` (endpoint:ip[:client_id] — the client part only for a registered client named by an authorize/token/introspect/revoke request, see `_claimed_client()`), `window_start`, `count`. `register_hit()` returns `(allowed, retry_after_seconds)`.
+Fields: `key` (endpoint:ip[:client_id] — the client part only for a registered client named by an authorize/token/introspect/revoke request, see `_claimed_client()`), `window_start`, `count`. `register_hit()` returns `(allowed, retry_after_seconds)`; it counts in a transaction of its own (new cursor, READ COMMITTED, advisory lock per key), not in the request's transaction: there the bucket row stayed locked until the request ended and concurrent requests failed with HTTP 500 (found 2026-12-07).
 
 ### `res.users` / `res.partner` Extensions (`models/res_users.py`)
 - `res.partner.oidc_signup_email` — address the pending invitation/reset link was mailed to (set in `signup_prepare()`, cleared when the contact's e-mail changes).
@@ -142,7 +142,7 @@ System parameters set via `ir.config_parameter`:
 |------|---------|------|-------------|
 | `/.well-known/openid-configuration` | GET, OPTIONS | public | RFC 8414 discovery document |
 | `/.well-known/jwks.json` | GET, OPTIONS | public | Public signing keys (CORS: `*`) |
-| `/oauth/authorize` | GET, POST | Odoo session | Authorization Code + PKCE flow; `prompt=login` and `max_age` force a new sign-in (`_login_required()`, `_force_login()`) |
+| `/oauth/authorize` | GET, POST | Odoo session | Authorization Code + PKCE flow; `prompt=login` and `max_age` force a new sign-in (`_login_required()`, `_force_login()`), after a confirmation page (`reauth_confirm_page`): a link alone must not end the session |
 | `/oauth/token` | POST, OPTIONS | client auth | Token exchange and refresh |
 | `/oauth/userinfo` | GET, OPTIONS | Bearer token | User claims |
 | `/oauth/revoke` | POST, OPTIONS | client auth | RFC 7009 token revocation |
@@ -162,6 +162,8 @@ System parameters set via `ir.config_parameter`:
 - **PKCE**: Always required for public clients. For confidential clients, configurable via `odoo_oidc.pkce_require_s256`
 - **CORS**: No changes to `odoo.conf` needed — handled entirely in the controller
 - **Rate limiting**: `_rate_limit(bucket, client=None)` helper in the controller; returns 429 response if exceeded
+- **Concurrency**: the endpoints' catch-all `except Exception` (500 `server_error`) must let `RETRIED_BY_ODOO` through (serialization failure, deadlock, lock not available): Odoo rolls back and runs the request again only if the error reaches it. Caught, two requests that changed the same row at the same time ended as HTTP 500 (audit of 2026-12-07; reproduced with 30 parallel requests against a server with 4 workers). Tests cannot show this: `HttpCase` serialises requests.
+- **Session-ending actions** (`end_session`, `prompt=login`/`max_age`): never on a GET alone; a confirmation page with a CSRF-protected POST first, since any web page can send a browser to these URLs.
 - **Dashboard**: `auth_oidc.dashboard` opens as a dialog (`target="new"`). A dialog has no control panel, so a `<div name="button_box">` is not rendered there at all; the dashboard buttons are ordinary buttons inside the sheet. The view compiler also drops whitespace (including `&#160;`) between inline elements: spacing comes from classes.
 - **Translations** (`i18n/*.po`, written by hand, no `.pot`): Odoo extracts a whole block including its inline tags (`<strong>`, `<em>`, `<code>`, `<i>`, `<span>`) and the indentation of the XML source as **one** term. A `msgid` that holds only a part of it never matches and nothing is reported. After changing a view text, export the terms (`odoo i18n export`, before 19.0 `--i18n-export`) and copy the `msgid` from there. On 2026-12-02 only 99 of 264 terms had a German translation, 20 further entries matched nothing.
 - **Changed view text on an installed database**: an update keeps the stored value of every other language for a term that is similar to the old one, and the `.po` files do not replace stored values during an update. Ship a `migrations/<version>/post-migrate.py` that resets the record to its `en_US` value (see `19.0.1.0.1`); Odoo loads the `.po` files right after it. Test this with an update of a database that has the language installed, not with a fresh install.
@@ -217,4 +219,4 @@ This branch is the `20.0` port minus what only Odoo 20 needs. The module install
 
 ## Error Handling Pattern
 
-RFC-compliant error codes returned as JSON: `invalid_request`, `invalid_client`, `invalid_grant`, `invalid_scope`, `unsupported_grant_type`, `access_denied`. Errors after a valid redirect URI is established are returned as redirects per OAuth2 spec (RFC 6749 §4.1.2.1). The issuer (`iss`) always comes from `odoo_oidc.issuer` (fallback `web.base.url`), never the Host header. Discovery and ID-token issuance refuse to run (HTTP 500 `server_error`) if the issuer is not an https URL while `odoo_oidc.require_https` is on — see `issuer_problem()` in `models/settings.py`.
+RFC-compliant error codes returned as JSON: `invalid_request`, `invalid_client`, `invalid_grant`, `invalid_scope`, `unsupported_grant_type`, `access_denied` (also when the user cancels the sign-in-again page). Errors after a valid redirect URI is established are returned as redirects per OAuth2 spec (RFC 6749 §4.1.2.1). The issuer (`iss`) always comes from `odoo_oidc.issuer` (fallback `web.base.url`), never the Host header. Discovery and ID-token issuance refuse to run (HTTP 500 `server_error`) if the issuer is not an https URL while `odoo_oidc.require_https` is on — see `issuer_problem()` in `models/settings.py`.

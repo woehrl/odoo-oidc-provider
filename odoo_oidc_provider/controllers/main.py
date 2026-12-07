@@ -9,7 +9,9 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 from markupsafe import Markup
 
 from odoo import http, fields
+from odoo.exceptions import ConcurrencyError
 from odoo.http import request
+from odoo.service.model import PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
 
 from ..models.res_users import SESSION_AUTH_METHOD, SESSION_AUTH_TIME
 from ..models.settings import issuer_problem
@@ -31,6 +33,11 @@ RATE_LIMIT_DEFAULTS = {
 # REAUTH_WINDOW gives the user to complete it.
 REAUTH_PARAM = "oidc_reauth"
 REAUTH_WINDOW = 600
+
+# Errors Odoo answers by rolling back and running the request again. The
+# endpoints' catch-all handlers must let them through: caught, they ended as
+# HTTP 500 whenever two requests changed the same row at the same time.
+RETRIED_BY_ODOO = PG_CONCURRENCY_EXCEPTIONS_TO_RETRY + (ConcurrencyError,)
 
 
 def _json_response(payload, status=200, headers=None):
@@ -334,7 +341,7 @@ def _login_required(prompts, max_age, session_auth_time, marker):
 
 def _force_login(params):
     """End the session and continue the same authorization request after a
-    new sign-in."""
+    new sign-in. Only on the user's confirmation (see ``authorize``)."""
     query = {k: v for k, v in params.items() if k not in ("decision", "csrf_token", REAUTH_PARAM)}
     query[REAUTH_PARAM] = str(int(time.time()))
     request.session.logout(keep_db=True)
@@ -580,7 +587,20 @@ class OidcController(http.Controller):
 
         session_auth_time = request.session.get(SESSION_AUTH_TIME)
         if _login_required(prompts, max_age, session_auth_time, params.get(REAUTH_PARAM)):
-            return _force_login(params)
+            # Ending the session is the user's decision: any web page can send
+            # a browser here with prompt=login or max_age=0, and a bare link
+            # must not sign the user out. The decision comes back as a POST,
+            # which Odoo accepts only with the session's CSRF token.
+            decision = params.get("decision") if request.httprequest.method == "POST" else None
+            if decision == "sign_in_again":
+                return _force_login(params)
+            if decision == "cancel":
+                return _redirect_error(redirect_target, "access_denied",
+                                       "The user did not sign in again", state)
+            return request.render(
+                "odoo_oidc_provider.reauth_confirm_page",
+                {"client": client, "params": {k: v for k, v in params.items() if k not in ("decision", "csrf_token")}},
+            )
 
         consent_model = request.env["auth_oidc.consent"].sudo()
         consent = consent_model.search(
@@ -940,6 +960,8 @@ class OidcController(http.Controller):
                 return _json_response(response, headers=_cors_headers(origin, client))
 
             return _json_response({"error": "unsupported_grant_type"}, status=400, headers=_cors_headers(origin, client))
+        except RETRIED_BY_ODOO:
+            raise
         except Exception:
             _logger.exception("Unhandled error in /oauth/token")
             return _json_response({"error": "server_error"}, status=500, headers=_cors_headers(origin))
@@ -979,6 +1001,8 @@ class OidcController(http.Controller):
             else:
                 _log_event("token_revoke_failed", "No token revoked", client=client, user=None)
             return _json_response({}, headers=_cors_headers(origin, client))
+        except RETRIED_BY_ODOO:
+            raise
         except Exception:
             _logger.exception("Unhandled error in /oauth/revoke")
             return _json_response({"error": "server_error"}, status=500, headers=_cors_headers(origin))
@@ -1036,6 +1060,8 @@ class OidcController(http.Controller):
             }
             _log_event("token_introspected", "Token introspection", client=client, user=token.user_id)
             return _json_response(payload, headers=_cors_headers(origin, client))
+        except RETRIED_BY_ODOO:
+            raise
         except Exception:
             _logger.exception("Unhandled error in /oauth/introspect")
             return _json_response({"error": "server_error"}, status=500, headers=_cors_headers(origin))
@@ -1136,6 +1162,8 @@ class OidcController(http.Controller):
 
             _log_event("userinfo", "Userinfo fetched", client=token.client_id, user=user)
             return _json_response(payload, headers=_cors_headers(origin, token.client_id))
+        except RETRIED_BY_ODOO:
+            raise
         except Exception:
             _logger.exception("Unhandled error in /oauth/userinfo")
             return _json_response({"error": "server_error"}, status=500, headers=_cors_headers(origin))
