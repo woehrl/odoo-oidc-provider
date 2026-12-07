@@ -24,8 +24,10 @@ revoke endpoints.
 
 Client secrets are stored as SHA-256 hashes (prefixed `sha256$`) and compared in
 constant time. Secrets can therefore only be read at generation time — the
-"Generate Secret" action displays the value once. Plaintext secrets from installs
-prior to this change are migrated to hashes on their first successful use.
+"Generate Secret" action displays the value once, in a dialog that is never saved:
+the raw secret is not written to any table (until 20.0.1.4.0 the dialog's transient
+table held it until Odoo's vacuum ran). Plaintext secrets from installs prior to
+hashing are hashed by the update to 20.0.1.4.0, and otherwise on their first use.
 
 ## Who may sign in
 
@@ -69,6 +71,10 @@ Stored in `auth_oidc.consent`; prompt is forced if consent is missing, outdated 
 expanded), or `prompt=consent` is passed. The `auto_consent` flag on a client skips the
 prompt (useful for first-party clients). Consent POST uses Odoo CSRF protection.
 
+The consent page, the sign-in-again page and the logout confirmation are sent with
+`X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'`: a page
+that embedded them invisibly could otherwise make a user click their buttons.
+
 ## Authentication time, prompt=login, max_age
 
 When a browser session signs in, the module records in the Odoo session when that
@@ -80,7 +86,8 @@ happened and by which method. Both travel with the authorization code and the to
   two-factor authentication when signing in: such a user only gets a session after the
   second step (a code, or a device remembered from an earlier code). The value is fixed
   at sign-in; setting up two-factor authentication, or making it mandatory, later does
-  not turn an existing password session into `mfa`. Omitted for other sign-in methods
+  not turn an existing password session into `mfa`, and neither does a later password
+  prompt of Odoo (security settings) in the same session. Omitted for other sign-in methods
   and for sessions that began before 20.0.1.3.0.
 - `acr` — `"2"` when `amr` contains `mfa`, otherwise `"1"`; omitted together with `amr`.
   `acr_values` in a request is not enforced: the claim reports what happened, and the
@@ -121,7 +128,10 @@ Manage signing keys in `auth_oidc.key`. Store private keys restricted to
 `base.group_system`. Only RS256 with RSA keys (2048-bit generated in the UI) is
 supported. Rotate keys regularly; the JWKS endpoint automatically skips inactive or
 expired keys, allowing zero-downtime rotation when a new key is added before the old
-one is expired.
+one is expired. Tokens are signed with an active key that has not expired; when every
+key has expired, no ID token or JWT access token is issued (the token response carries
+`id_token_error`, JWT access tokens fail with `server_error`) and an error is logged,
+rather than signing with a key the JWKS endpoint no longer publishes.
 
 ## Issuer
 

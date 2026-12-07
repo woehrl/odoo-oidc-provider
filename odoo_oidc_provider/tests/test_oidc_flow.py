@@ -3,6 +3,7 @@ import hashlib
 import json
 import time
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.parse import parse_qs, parse_qsl, urlparse
 
@@ -145,7 +146,12 @@ class TestClientSecret(TransactionCase):
         self.assertTrue(client.client_secret.startswith("sha256$"))
         # The raw secret is shown once in the reveal dialog the action opens.
         action = client.action_generate_secret()
-        raw = self.env[action["res_model"]].browse(action["res_id"]).secret
+        raw = action["context"]["default_secret"]
+        # ... as an unsaved record: the raw value is never written to a table.
+        reveal = self.env[action["res_model"]]
+        self.assertNotIn("res_id", action)
+        self.assertFalse(reveal._fields["secret"].store)
+        self.assertFalse(reveal.search([]))
         self.assertTrue(client.client_secret.startswith("sha256$"))
         self.assertNotIn(raw, client.client_secret)
         self.assertTrue(client.verify_secret(raw))
@@ -683,6 +689,43 @@ class TestAuthenticationClaims(TransactionCase):
         self.assertEqual(user._oidc_amr("webauthn"), [])
         with patch.object(type(self.env["res.users"]), "_mfa_type", lambda self: "totp"):
             self.assertEqual(user._oidc_amr("password"), ["pwd", "mfa"])
+
+    def test_amr_is_recorded_by_a_sign_in_only(self):
+        user = new_test_user(self.env, login="oidc_amr_session", password="oidc_amr_pw1", groups="base.group_user")
+        user = user.with_user(user)
+        credential = {"type": "password", "login": user.login, "password": "oidc_amr_pw1"}
+        browser = SimpleNamespace(session={}, httprequest=SimpleNamespace(environ={}))
+        with patch("odoo.addons.odoo_oidc_provider.models.res_users.request", browser):
+            # The login form: credentials are checked, then the sign-in is recorded.
+            user._check_credentials(credential, {"interactive": True})
+            self.assertNotIn(SESSION_AUTH_AMR, browser.session)
+            user._update_last_login()
+            self.assertEqual(browser.session[SESSION_AUTH_AMR], ["pwd"])
+            signed_in = browser.session[SESSION_AUTH_TIME]
+            # Later Odoo asks for the password again (security settings),
+            # two-factor authentication having been set up in between: that
+            # is no sign-in and changes nothing.
+            with patch.object(type(self.env["res.users"]), "_mfa_type", lambda self: "totp"):
+                user._check_credentials(credential, {"interactive": True})
+            self.assertEqual(browser.session[SESSION_AUTH_AMR], ["pwd"])
+            self.assertEqual(browser.session[SESSION_AUTH_TIME], signed_in)
+            # A sign-in by a method the module knows nothing about reports
+            # none, and does not keep the previous one.
+            browser.httprequest.environ.clear()
+            user._update_last_login()
+            self.assertEqual(browser.session[SESSION_AUTH_AMR], [])
+
+    def test_no_signature_with_an_expired_key(self):
+        keys = self.env["auth_oidc.key"]
+        keys.search([]).write({"active": False})
+        expired = keys.create({"name": "Expired", "expires_at": datetime.utcnow() - timedelta(days=1)})
+        with mute_logger("odoo.addons.odoo_oidc_provider.models.oauth_authorization"):
+            self.assertFalse(keys.get_active_signing_key())
+        current = keys.create({"name": "Current", "expires_at": datetime.utcnow() + timedelta(days=1)})
+        self.assertEqual(keys.get_active_signing_key(), current)
+        (expired | current).write({"active": False})
+        unlimited = keys.create({"name": "Unlimited"})
+        self.assertEqual(keys.get_active_signing_key(), unlimited)
 
     def test_acr_follows_amr(self):
         claims = self.env["auth_oidc.token"]._authentication_claims
@@ -1454,6 +1497,21 @@ class TestOidcHttp(HttpCase):
         self.assertIn("<code>http-client</code>", response.text)
         self.assertIn(">openid</span>", response.text)
         self.assertIn(".card > .card-body { color: #123456; }", response.text)
+
+    def test_pages_that_act_on_a_click_refuse_to_be_framed(self):
+        self.env["auth_oidc.consent"].search([("client_id", "=", self.client.id)]).unlink()
+        self.client.auto_consent = False
+        self._sign_in(seconds_ago=30)
+        pages = {
+            "consent": self._authorize(),
+            "sign in again": self._authorize("&prompt=login"),
+            "sign out": self.url_open("/oauth/end_session", allow_redirects=False),
+        }
+        for name, response in pages.items():
+            with self.subTest(page=name):
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.headers.get("X-Frame-Options"), "DENY")
+                self.assertEqual(response.headers.get("Content-Security-Policy"), "frame-ancestors 'none'")
 
     def test_logout_confirmation_shows_client_name(self):
         self.authenticate("admin", "admin")

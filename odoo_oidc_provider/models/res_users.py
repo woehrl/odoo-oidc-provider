@@ -7,6 +7,9 @@ from odoo.http import request
 SESSION_AUTH_TIME = "oidc_auth_time"
 # The amr values (RFC 8176) of that sign-in, fixed when it happened.
 SESSION_AUTH_AMR = "oidc_auth_amr"
+# Where a credential check leaves its amr values for the sign-in that may
+# follow in the same request (WSGI environ: gone with the request).
+PENDING_AMR = "odoo_oidc.pending_amr"
 
 
 class ResPartner(models.Model):
@@ -60,7 +63,11 @@ class ResUsers(models.Model):
             # out later, a session that signed in with the password alone
             # would report mfa as soon as two-factor authentication is set up
             # or made mandatory.
-            request.session[SESSION_AUTH_AMR] = self._oidc_amr(result["auth_method"])
+            # Not written to the session here: credentials are also checked
+            # without a sign-in (Odoo asks for the password again before
+            # security settings), and that must not change what the session
+            # reports about how it signed in.
+            request.httprequest.environ[PENDING_AMR] = self._oidc_amr(result["auth_method"])
         return result
 
     def _update_last_login(self):
@@ -69,6 +76,9 @@ class ResUsers(models.Model):
         # this session.
         if request:
             request.session[SESSION_AUTH_TIME] = int(time.time())
+            # A sign-in whose method is unknown reports none; it does not
+            # inherit the amr of the session's previous sign-in.
+            request.session[SESSION_AUTH_AMR] = request.httprequest.environ.pop(PENDING_AMR, [])
         return super()._update_last_login()
 
     def _oidc_amr(self, auth_method):
