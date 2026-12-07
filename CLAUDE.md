@@ -44,7 +44,7 @@ The repository root is an **addons directory**, not the module: the module lives
 `odoo_oidc_provider/` (same layout as `odoo-saml-provider`). Add the root to Odoo's
 `addons_path`; as a git submodule of an Odoo.sh project the folder is added automatically.
 
-- Repository level: `README.md`, `README.rst`, `LICENSE`, `CLAUDE.md`, `docs/`, `pyproject.toml`,
+- Repository level: `README.md`, `LICENSE`, `CLAUDE.md`, `docs/`, `pyproject.toml`,
   `requirements.txt`, `.github/`. None of this is shipped inside the module.
 - Module: everything under `odoo_oidc_provider/`. The technical module name did not change, so
   an installed database needs no migration when a checkout moves to this layout.
