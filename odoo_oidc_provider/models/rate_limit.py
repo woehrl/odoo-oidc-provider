@@ -1,6 +1,7 @@
+import hashlib
 from datetime import timedelta
 
-from psycopg2 import IntegrityError
+from psycopg2.extensions import TRANSACTION_STATUS_IDLE
 
 from odoo import api, fields, models
 
@@ -20,61 +21,64 @@ class OAuthRateLimit(models.Model):
 
     @api.model
     def register_hit(self, key, limit, window_seconds):
-        """Increment bucket and return (allowed, retry_after_seconds)."""
+        """Count one hit for ``key`` and return (allowed, retry_after_seconds).
+
+        The hit is counted in a transaction of its own that commits at once.
+        Counted in the request's transaction (REPEATABLE READ), the bucket row
+        stayed locked until the request ended, and a second request for the
+        same bucket at the same time failed with a serialization error, which
+        the endpoints answered with HTTP 500. Here the row is locked for the
+        few statements below only, and READ COMMITTED lets a waiting request
+        count on top of the committed value instead of failing.
+        """
+        with self.env.registry.cursor() as cr:
+            connection = getattr(cr, "_cnx", None)
+            # Only a transaction that has not run a statement yet can change
+            # its isolation level. Under tests the registry hands out a cursor
+            # inside the test's transaction, which has.
+            if connection is not None and connection.get_transaction_status() == TRANSACTION_STATUS_IDLE:
+                cr.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
+            return self._count_hit(cr, key, limit, window_seconds)
+
+    @api.model
+    def _count_hit(self, cr, key, limit, window_seconds):
         now = fields.Datetime.now()
-        window_open = now - timedelta(seconds=window_seconds)
-
-        # Reuse a single bucket per key. Searching by key alone (not by window)
-        # means an aged-out bucket is reset in place instead of orphaning a row and
-        # inserting a fresh (key, window_start) pair. That avoids both the
-        # unique(key, window_start) violation that surfaced as "Bad Request: Rate
-        # limit window already exists." (e.g. an authorize page left open for a long
-        # time, then submitted alongside a concurrent request) and unbounded row growth.
-        bucket = self.search([("key", "=", key)], order="window_start desc", limit=1)
-
-        if not bucket:
-            try:
-                with self.env.cr.savepoint():
-                    bucket = self.create({"key": key, "window_start": now, "count": 1})
-                    # Force the INSERT to run inside the savepoint so a unique-constraint
-                    # violation is raised (and caught) HERE, not later at request flush
-                    # where Odoo would turn it into a user-facing error page.
-                    self.env.flush_all()
-                return True, 0
-            except IntegrityError:
-                # A concurrent request created the bucket first; re-read and count
-                # this hit against it.
-                bucket = self.search([("key", "=", key)], order="window_start desc", limit=1)
-                if not bucket:
-                    return True, 0
-
-        # Window elapsed -> reset in place (atomic, same row: no unique collision).
-        if fields.Datetime.to_datetime(bucket.window_start) < window_open:
-            self.env.cr.execute(
-                "UPDATE auth_oidc_rate_limit SET window_start = %s, count = 1 WHERE id = %s",
-                [fields.Datetime.to_string(now), bucket.id],
-            )
-            bucket.invalidate_recordset(["window_start", "count"])
-            return True, 0
-
-        # Within the window -> increment atomically in SQL so concurrent requests
-        # cannot both read the same count and race past the limit.
-        self.env.cr.execute(
-            "UPDATE auth_oidc_rate_limit SET count = count + 1 WHERE id = %s RETURNING count",
-            [bucket.id],
+        # One bucket per key: concurrent first hits for a key wait for each
+        # other here instead of each inserting a row.
+        lock_id = int.from_bytes(hashlib.sha256(f"auth_oidc_rate_limit:{key}".encode()).digest()[:8], "big", signed=True)
+        cr.execute("SELECT pg_advisory_xact_lock(%s)", [lock_id])
+        cr.execute(
+            "SELECT id, window_start FROM auth_oidc_rate_limit WHERE key = %s ORDER BY window_start DESC LIMIT 1",
+            [key],
         )
-        new_count = self.env.cr.fetchone()[0]
-        bucket.invalidate_recordset(["count"])
+        row = cr.fetchone()
+        if not row:
+            cr.execute(
+                "INSERT INTO auth_oidc_rate_limit (key, window_start, count, create_date, write_date)"
+                " VALUES (%s, %s, 1, %s, %s)",
+                [key, now, now, now],
+            )
+            return True, 0
+        bucket_id, window_start = row
+        # Window elapsed -> reset in place: same row, no unique collision.
+        if window_start < now - timedelta(seconds=window_seconds):
+            cr.execute(
+                "UPDATE auth_oidc_rate_limit SET window_start = %s, count = 1, write_date = %s WHERE id = %s",
+                [now, now, bucket_id],
+            )
+            return True, 0
+        cr.execute(
+            "UPDATE auth_oidc_rate_limit SET count = count + 1, write_date = %s WHERE id = %s RETURNING count",
+            [now, bucket_id],
+        )
+        new_count = cr.fetchone()[0]
         if new_count > limit:
-            retry_after = window_seconds - (
-                now - fields.Datetime.to_datetime(bucket.window_start)
-            ).total_seconds()
+            retry_after = window_seconds - (now - window_start).total_seconds()
             return False, max(1, int(retry_after))
         return True, 0
 
     @api.autovacuum
     def _gc_rate_limit_buckets(self):
-        """Housekeeping: drop buckets whose window ended long ago (any leftover rows
-        from older records or transient create races)."""
+        """Housekeeping: drop buckets whose window ended long ago."""
         cutoff = fields.Datetime.now() - timedelta(days=1)
         self.search([("window_start", "<", fields.Datetime.to_string(cutoff))]).unlink()

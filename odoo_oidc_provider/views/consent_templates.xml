@@ -89,6 +89,49 @@
         </t>
     </template>
 
+    <template id="reauth_confirm_page" name="OIDC Sign-in Again Confirmation">
+        <t t-call="web.layout">
+            <div class="oe_structure">
+                <div class="container" style="max-width: 520px; margin-top: 60px; margin-bottom: 60px;">
+                    <div class="card shadow-sm">
+
+                        <div class="card-header text-center py-3">
+                            <h4 class="mb-0">
+                                <i class="fa fa-sign-in me-2"/>Sign in again?
+                            </h4>
+                        </div>
+
+                        <div class="card-body p-4">
+                            <div class="text-center mb-4">
+                                <p class="fs-5 mb-1"><strong t-out="client.name"/></p>
+                                <p class="text-muted small mb-2">asks you to sign in again.</p>
+                                <p class="text-muted small mb-0">Your current session will be ended for this.</p>
+                            </div>
+
+                            <form t-att-action="request.httprequest.path" method="post">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <t t-foreach="params.items()" t-as="item">
+                                    <input type="hidden" t-att-name="item[0]" t-att-value="item[1]"/>
+                                </t>
+                                <div class="d-flex gap-2">
+                                    <button type="submit" name="decision" value="sign_in_again"
+                                            class="btn btn-primary w-100">
+                                        <i class="fa fa-sign-in me-1"/>Sign in again
+                                    </button>
+                                    <button type="submit" name="decision" value="cancel"
+                                            class="btn btn-outline-secondary w-100">
+                                        <i class="fa fa-times me-1"/>Cancel
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
     <template id="logout_confirm_page" name="OIDC Logout Confirmation">
         <t t-call="web.layout">
             <div class="oe_structure">
