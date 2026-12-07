@@ -242,17 +242,16 @@ class OAuthClient(models.Model):
         raw_secret = secrets.token_urlsafe(32)
         self.client_secret = _hash_secret(raw_secret)
         # Show the raw value once in a dialog with a copy-to-clipboard field;
-        # it is stored hashed and cannot be retrieved afterwards.
-        wizard = self.env["auth_oidc.secret_reveal"].create(
-            {"client_id": self.id, "secret": raw_secret}
-        )
+        # it is stored hashed and cannot be retrieved afterwards. The dialog
+        # gets the value as a default of an unsaved record: no row is written,
+        # so the raw secret never reaches the database or its backups.
         return {
             "type": "ir.actions.act_window",
             "name": _("New Client Secret"),
             "res_model": "auth_oidc.secret_reveal",
-            "res_id": wizard.id,
             "view_mode": "form",
             "target": "new",
+            "context": {"default_client_id": self.id, "default_secret": raw_secret},
         }
 
     def action_revoke_authorizations(self):
@@ -293,4 +292,6 @@ class OAuthSecretReveal(models.TransientModel):
     _description = "One-time display of a generated client secret"
 
     client_id = fields.Many2one("auth_oidc.client", readonly=True)
-    secret = fields.Char(readonly=True)
+    # Not stored: the raw secret only exists in the dialog (see
+    # action_generate_secret), never in a table.
+    secret = fields.Char(readonly=True, store=False)

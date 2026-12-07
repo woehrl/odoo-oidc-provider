@@ -53,6 +53,11 @@ The `email` claim:
   changes. Users who signed up on their own, or who existed before this version and
   have not used such a link since, are `false`.
 
+`name` (scope `profile`) and `phone` (scope `phone`), like the address claims, are
+values users can edit themselves in their preferences or the portal. They are for
+display. Never use them to recognise a user or to decide what a user may do; use `sub`
+or the login (`email`, `preferred_username`).
+
 The `groups` claim:
 
 - It lists the **external IDs** (`module.name`) of the user's groups, implied groups

@@ -88,7 +88,11 @@ class OAuthKey(models.Model):
                 return key
             if fields.Datetime.to_datetime(key.expires_at) > now:
                 return key
-        return candidates[:1]
+        # Every key has expired. The JWKS endpoint no longer publishes them,
+        # so nobody could verify a token signed with one: refuse instead.
+        if candidates:
+            _logger.error("OIDC: every signing key has expired; no ID token or JWT access token can be issued")
+        return self.browse()
 
     def _sync_public_jwk(self):
         """Fill in public_jwk from stored private key (HS auto, RSA if cryptography is installed)."""
