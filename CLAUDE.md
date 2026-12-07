@@ -32,7 +32,7 @@ If a finding reveals a convention the tools couldn't know, codify it in `pyproje
 
 ## Module Overview
 
-Odoo 19.0 module (`odoo_oidc_provider`; this is branch `19.0`, Odoo 18 lives on `main`/`18.0`, Odoo 20 on `20.0`) implementing a full **OpenID Connect (OIDC) and OAuth2 Identity Provider** for Odoo. Enables Odoo to act as an IdP for external applications — users authenticate with Odoo credentials to access third-party apps.
+Odoo 19.0 module (`odoo_oidc_provider`; this is branch `19.0`, Odoo 18 lives on `18.0`, Odoo 20 on `20.0`; there is no `main` branch) implementing a full **OpenID Connect (OIDC) and OAuth2 Identity Provider** for Odoo. Enables Odoo to act as an IdP for external applications — users authenticate with Odoo credentials to access third-party apps.
 
 - **Python dependencies**: `PyJWT >=2.8.0` (`requirements.txt`) and `cryptography` in the version Odoo itself ships (not listed in `requirements.txt`, see below)
 - **Odoo dependencies**: `base`, `web`, `auth_signup`
