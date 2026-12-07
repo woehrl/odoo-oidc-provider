@@ -76,10 +76,12 @@ happened and by which method. Both travel with the authorization code and the to
 
 - `auth_time` — when *this* browser session signed in (not the user's latest sign-in
   anywhere). A refresh does not change it.
-- `amr` (RFC 8176) — `["pwd"]` for a password sign-in, `["pwd", "mfa"]` if the user has
-  two-factor authentication: such a user only gets a session after the second step
-  (a code, or a device remembered from an earlier code). Omitted for other sign-in
-  methods and for sessions that began before this version.
+- `amr` (RFC 8176) — `["pwd"]` for a password sign-in, `["pwd", "mfa"]` if the user had
+  two-factor authentication when signing in: such a user only gets a session after the
+  second step (a code, or a device remembered from an earlier code). The value is fixed
+  at sign-in; setting up two-factor authentication, or making it mandatory, later does
+  not turn an existing password session into `mfa`. Omitted for other sign-in methods
+  and for sessions that began before 18.0.1.5.0.
 - `acr` — `"2"` when `amr` contains `mfa`, otherwise `"1"`; omitted together with `amr`.
   `acr_values` in a request is not enforced: the claim reports what happened, and the
   relying party decides whether that is enough.
@@ -192,6 +194,11 @@ ID tokens but are a different kind of token:
 accepts a token made for somebody else. An API accepting JWT access tokens must check
 the signature against the JWKS, `iss`, `exp`, the header `typ: at+jwt` and that `aud`
 is its own identifier.
+
+The *Access Token Audience* must not be the client ID of any application, archived
+ones included, and no client ID may be another client's audience: a JWT access token
+whose `aud` is a client ID would read like an ID token for that client, and a client
+that does not check `typ` would take a token meant for an API as a sign-in.
 
 Claims: `iss`, `sub`, `aud`, `client_id`, `iat`, `exp`, `jti`, `scope`, plus `groups`
 (external IDs) when the `groups` scope was granted. No profile or e-mail data — fetch

@@ -5,7 +5,8 @@ from odoo.http import request
 
 # Kept in the Odoo session: when and how the browser session signed in.
 SESSION_AUTH_TIME = "oidc_auth_time"
-SESSION_AUTH_METHOD = "oidc_auth_method"
+# The amr values (RFC 8176) of that sign-in, fixed when it happened.
+SESSION_AUTH_AMR = "oidc_auth_amr"
 
 
 class ResPartner(models.Model):
@@ -54,7 +55,12 @@ class ResUsers(models.Model):
     def _check_credentials(self, credential, env):
         result = super()._check_credentials(credential, env)
         if request and isinstance(result, dict) and result.get("auth_method"):
-            request.session[SESSION_AUTH_METHOD] = result["auth_method"]
+            # Decided now: whether this sign-in has to pass a second step
+            # depends on the user's two-factor state at this moment. Worked
+            # out later, a session that signed in with the password alone
+            # would report mfa as soon as two-factor authentication is set up
+            # or made mandatory.
+            request.session[SESSION_AUTH_AMR] = self._oidc_amr(result["auth_method"])
         return result
 
     def _update_last_login(self):
@@ -66,11 +72,11 @@ class ResUsers(models.Model):
         return super()._update_last_login()
 
     def _oidc_amr(self, auth_method):
-        """Authentication method references (RFC 8176) of a session of this
-        user that signed in with ``auth_method``; empty when nothing can be
-        stated. ``mfa``: a user with two-factor authentication only gets a
-        session after the second step (a code, or a device remembered from an
-        earlier code)."""
+        """Authentication method references (RFC 8176) of a sign-in of this
+        user with ``auth_method``, taken while it happens; empty when nothing
+        can be stated. ``mfa``: a user with two-factor authentication only gets
+        a session after the second step (a code, or a device remembered from
+        an earlier code)."""
         self.ensure_one()
         if auth_method != "password":
             return []

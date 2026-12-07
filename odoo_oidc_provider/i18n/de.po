@@ -599,3 +599,29 @@ msgstr "Ihre aktuelle Sitzung wird dafür beendet."
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.reauth_confirm_page
 msgid "<i class=\"fa fa-sign-in me-1\"/>Sign in again"
 msgstr "<i class=\"fa fa-sign-in me-1\"/>Erneut anmelden"
+
+#. module: odoo_oidc_provider
+#. odoo-python
+#: code:addons/odoo_oidc_provider/models/oauth_client.py:0
+msgid ""
+"JWT access tokens need an audience: the identifier of the API they are for."
+msgstr ""
+"JWT-Access-Tokens brauchen eine Audience: die Kennung der API, für die sie bestimmt sind."
+
+#. module: odoo_oidc_provider
+#. odoo-python
+#: code:addons/odoo_oidc_provider/models/oauth_client.py:0
+msgid ""
+"The access token audience must not be the client ID of an application: use "
+"the identifier of the API, e.g. its URL."
+msgstr ""
+"Die Access-Token-Audience darf nicht die Client-ID einer Anwendung sein: "
+"verwenden Sie die Kennung der API, z. B. ihre URL."
+
+#. module: odoo_oidc_provider
+#. odoo-python
+#: code:addons/odoo_oidc_provider/models/oauth_client.py:0
+msgid ""
+"This client ID is used as the access token audience of another application."
+msgstr ""
+"Diese Client-ID ist die Access-Token-Audience einer anderen Anwendung."

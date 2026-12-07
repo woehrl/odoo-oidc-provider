@@ -102,11 +102,28 @@ class OAuthClient(models.Model):
         self.ensure_one()
         return self.access_token_format == FORMAT_JWT
 
-    @api.constrains("access_token_format", "access_token_audience")
+    @api.constrains("access_token_format", "access_token_audience", "client_id")
     def _check_access_token_audience(self):
         for client in self:
             if client._signs_access_tokens() and not (client.access_token_audience or "").strip():
                 raise ValidationError(_("JWT access tokens need an audience: the identifier of the API they are for."))
+        # An access token whose aud is a client ID reads like an ID token for
+        # that client: a client that does not check the typ header would take
+        # a token meant for an API as a sign-in. Archived clients count too,
+        # they can be restored.
+        all_clients = self.with_context(active_test=False).sudo().search([])
+        client_ids = {(c.client_id or "").strip() for c in all_clients} - {""}
+        audiences = {(c.access_token_audience or "").strip() for c in all_clients} - {""}
+        for client in self:
+            if (client.access_token_audience or "").strip() in client_ids:
+                raise ValidationError(_(
+                    "The access token audience must not be the client ID of an application: "
+                    "use the identifier of the API, e.g. its URL."
+                ))
+            if (client.client_id or "").strip() in audiences:
+                raise ValidationError(_(
+                    "This client ID is used as the access token audience of another application."
+                ))
 
     @api.constrains("access_mode", "access_group_ids")
     def _check_access_groups(self):

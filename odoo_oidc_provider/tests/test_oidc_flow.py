@@ -11,7 +11,7 @@ from odoo.exceptions import ValidationError
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
 from odoo.tools import mute_logger
 
-from ..models.res_users import SESSION_AUTH_METHOD, SESSION_AUTH_TIME
+from ..models.res_users import SESSION_AUTH_AMR, SESSION_AUTH_TIME
 from ..models.settings import issuer_problem
 
 # RFC 7636 requires 43-128 chars from the unreserved set.
@@ -1166,6 +1166,22 @@ class TestOidcHttp(HttpCase):
         keys.write({"active": True})
         self.assertEqual(self._token_request(**request).status_code, 200)
 
+    def test_access_token_audience_is_no_client_id(self):
+        # A JWT access token with a client ID as aud reads like an ID token for that client.
+        other = self.env["auth_oidc.client"].create({
+            "name": "Other", "client_id": "other-app", "redirect_uris": "https://other.local/cb",
+            "is_confidential": False,
+        })
+        for audience in ("other-app", " other-app ", "http-client"):
+            with self.assertRaises(ValidationError):
+                self.client.write({"access_token_format": "jwt", "access_token_audience": audience})
+        self.client.write({"access_token_format": "jwt", "access_token_audience": "https://api.app.local"})
+        with self.assertRaises(ValidationError):
+            other.client_id = "https://api.app.local"
+        other.active = False
+        with self.assertRaises(ValidationError):
+            self.client.access_token_audience = "other-app"
+
     def test_jwt_access_tokens_need_an_audience(self):
         with self.assertRaises(ValidationError):
             self.client.access_token_format = "jwt"
@@ -1175,7 +1191,7 @@ class TestOidcHttp(HttpCase):
         the login form leaves it."""
         signed_in = int(time.time()) - seconds_ago
         self.authenticate(
-            "admin", "admin", session_extra={SESSION_AUTH_TIME: signed_in, SESSION_AUTH_METHOD: "password"}
+            "admin", "admin", session_extra={SESSION_AUTH_TIME: signed_in, SESSION_AUTH_AMR: ["pwd"]}
         )
         return signed_in
 
@@ -1247,6 +1263,21 @@ class TestOidcHttp(HttpCase):
         refreshed = self._token_request(grant_type="refresh_token", refresh_token=payload["refresh_token"]).json()
         self.assertEqual(self._id_claims(refreshed)["auth_time"], signed_in)
         self.assertEqual(self._id_claims(refreshed)["amr"], ["pwd"])
+
+    def test_amr_is_fixed_at_sign_in(self):
+        # A session that signed in with the password alone stays a password
+        # sign-in when two-factor authentication is set up afterwards.
+        self._sign_in(seconds_ago=60)
+        with patch.object(type(self.env["res.users"]), "_mfa_type", lambda self: "totp"):
+            claims = self._id_claims(self._exchange(self._assert_code(self._authorize())))
+        self.assertEqual(claims["amr"], ["pwd"])
+        self.assertEqual(claims["acr"], "1")
+
+    def test_no_amr_for_a_session_without_a_recorded_sign_in(self):
+        self.authenticate("admin", "admin")  # a session from before amr was recorded
+        claims = self._id_claims(self._exchange(self._assert_code(self._authorize())))
+        self.assertNotIn("amr", claims)
+        self.assertNotIn("acr", claims)
 
     def test_login_form_records_when_and_how_the_session_signed_in(self):
         self.authenticate(None, None)
