@@ -82,7 +82,8 @@ An example for a single-page application is in `docs/example-spa.md`.
   an upper limit for one sign-in (90 days by default). Tokens end when the user
   is deactivated, the password changes or two-factor authentication is reset.
 - **Logout** to registered post-logout URIs; a confirmation page unless a
-  verified `id_token_hint` names the signed-in user.
+  verified `id_token_hint` names the signed-in user. The tokens issued from
+  the session that ends are revoked.
 - **Keys**: RSA key generation in the UI, rotation without downtime.
 - **Rate limiting** per endpoint, address and client; CORS per registered origin.
 - **Audit log** of codes, tokens, introspection, revocation, refusals and
@@ -97,8 +98,8 @@ An example for a single-page application is in `docs/example-spa.md`.
   happened.
 - Pairwise subject identifiers, dynamic client registration, request objects
   (JAR, PAR).
-- Front- and back-channel logout notifications. Ending the Odoo session does
-  not revoke tokens already issued.
+- Front- and back-channel logout notifications. Logging out of Odoo itself
+  (not through `/oauth/end_session`) does not revoke tokens already issued.
 
 ## Production checklist
 
