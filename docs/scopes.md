@@ -52,6 +52,17 @@ values users can edit themselves in their preferences or the portal. They are fo
 display. Never use them to recognise a user or to decide what a user may do; use `sub`
 or the login (`email`, `preferred_username`).
 
+The company claims (scope `org`):
+
+- `company_id` and the other `company_*` claims are emitted only if the user's contact
+  belongs to a company: the contact is a company itself, or a contact person below
+  one (since 18.0.1.9.0). `partner_id` and `partner_ref` are emitted for every user.
+- A person without a company has no company claims. Before 18.0.1.9.0 the person's own
+  contact was reported as the company, under a name the person can change.
+- An application that assigns users to tenants by `company_id` has to handle a token
+  without it, and must not create a tenant from `partner_id` instead without
+  deciding that a single person may be one.
+
 The `groups` claim:
 
 - It lists the **external IDs** (`module.name`) of the user's groups, implied groups

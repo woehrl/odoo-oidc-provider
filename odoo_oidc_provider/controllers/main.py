@@ -736,7 +736,10 @@ class OidcController(http.Controller):
             claims["name"] = user.name
         claims["user_type"] = _user_type(user)
         if "org" in scope_names:
-            if commercial_partner:
+            # Only a contact that is a company counts as one. A person without
+            # a company is their own commercial partner; reported as a company,
+            # a name the person can change would pass for an organisation.
+            if commercial_partner and commercial_partner.is_company:
                 claims["company_id"] = commercial_partner.id
                 claims["company_name"] = commercial_partner.name
                 if commercial_partner.vat:
@@ -1112,7 +1115,8 @@ class OidcController(http.Controller):
             commercial_partner = partner.commercial_partner_id if partner else False
             payload["user_type"] = _user_type(user)
             if "org" in scopes:
-                if commercial_partner:
+                # As in the ID token: no company claims for a person without one.
+                if commercial_partner and commercial_partner.is_company:
                     payload["company_id"] = commercial_partner.id
                     payload["company_name"] = commercial_partner.name
                     if commercial_partner.vat:
