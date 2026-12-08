@@ -159,7 +159,7 @@ System parameters set via `ir.config_parameter`:
 - **Access control**: All OIDC models require `base.group_system`. Sensitive fields use additional `groups="base.group_system"` attribute
 - **Token security**: Never log or display raw token values. SHA-256 hashed at rest via `_hash_token()`
 - **Scopes**: Default-deny — clients must have explicit `allowed_scopes`, or `odoo_oidc.allow_all_scopes_when_unset` must be True
-- **PKCE**: Always required for public clients. For confidential clients, configurable via `odoo_oidc.pkce_require_s256`
+- **PKCE**: Required for every client, public and confidential: `/oauth/authorize` refuses a request without `code_challenge`, `consume()` never redeems a code without one. `odoo_oidc.pkce_require_s256` only decides whether `plain` is allowed
 - **CORS**: No changes to `odoo.conf` needed — handled entirely in the controller
 - **Rate limiting**: `_rate_limit(bucket, client=None)` helper in the controller; returns 429 response if exceeded
 - **Concurrency**: the endpoints' catch-all `except Exception` (500 `server_error`) must let `RETRIED_BY_ODOO` through (serialization failure, deadlock, lock not available): Odoo rolls back and runs the request again only if the error reaches it. Caught, two requests that changed the same row at the same time ended as HTTP 500 (audit of 2026-12-07; reproduced with 30 parallel requests against a server with 4 workers). Tests cannot show this: `HttpCase` serialises requests.

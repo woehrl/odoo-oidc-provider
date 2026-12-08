@@ -59,8 +59,8 @@ No changes to `odoo.conf` (the `cors =` setting) are needed.
 
 ## Authorization Code + PKCE Flow
 
-1. Client redirects user to `/oauth/authorize` with `code_challenge` (S256 recommended,
-   required for public clients).
+1. Client redirects user to `/oauth/authorize` with `code_challenge` (required for
+   every client; S256 unless `plain` is allowed in the settings).
 2. If consent is needed, the consent page is shown; user approves or denies.
    - Denial redirects back to `redirect_uri` with `error=access_denied`.
 3. On approval, an `auth_oidc.authorization_code` is created (10-min TTL, one-time use).

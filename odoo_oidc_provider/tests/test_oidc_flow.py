@@ -79,6 +79,17 @@ class TestOidcPkce(TransactionCase):
         code = self._create_code(verifier=short_verifier)
         self.assertFalse(code.consume(short_verifier))
 
+    def test_code_without_challenge_is_never_redeemed(self):
+        code = self.env["auth_oidc.authorization_code"].create_code(
+            client=self.client,
+            user=self.env.ref("base.user_admin"),
+            redirect_uri="https://app.local/callback",
+            scope="openid",
+        )
+        self.assertFalse(code.consume())
+        self.assertFalse(code.consume(VALID_VERIFIER))
+        self.assertFalse(code.used)
+
     def test_refresh_rotation_requires_active_client(self):
         token_model = self.env["auth_oidc.token"]
         rt = token_model.create_refresh_token(
@@ -912,6 +923,57 @@ class TestOidcHttp(HttpCase):
             # The login "admin" is no address, and the contact's e-mail is never emitted.
             self.assertNotIn("email", claims)
             self.assertNotIn("email_verified", claims)
+
+    def test_pkce_is_required_for_confidential_clients_too(self):
+        self.env["auth_oidc.client"].create(
+            {
+                "name": "Server App",
+                "client_id": "server-app",
+                "client_secret": "server-secret",
+                "redirect_uris": "https://server.local/callback",
+                "is_confidential": True,
+                "auto_consent": True,
+                "allowed_scopes": [(6, 0, self.scope_openid.ids)],
+            }
+        )
+        self.authenticate("admin", "admin")
+        url = (
+            "/oauth/authorize?response_type=code&client_id=server-app"
+            "&redirect_uri=https%3A%2F%2Fserver.local%2Fcallback&scope=openid&state=abc"
+        )
+        refused = self.url_open(url, allow_redirects=False)
+        self.assertEqual(refused.status_code, 303)
+        self.assertTrue(refused.headers["Location"].startswith("https://server.local/callback?"))
+        params = parse_qs(urlparse(refused.headers["Location"]).query)
+        self.assertEqual(params["error"], ["invalid_request"])
+        self.assertEqual(params["state"], ["abc"])
+        self.assertNotIn("code", params)
+
+        granted = self.url_open(
+            f"{url}&code_challenge={_challenge_s256(VALID_VERIFIER)}&code_challenge_method=S256",
+            allow_redirects=False,
+        )
+        code = parse_qs(urlparse(granted.headers["Location"]).query)["code"][0]
+        basic = base64.b64encode(b"server-app:server-secret").decode()
+        data = {
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": "https://server.local/callback",
+        }
+        # The client secret alone does not redeem the code.
+        without_verifier = self.url_open(
+            "/oauth/token", data=data, headers={"Authorization": f"Basic {basic}"}, allow_redirects=False
+        )
+        self.assertEqual(without_verifier.status_code, 400)
+        self.assertEqual(without_verifier.json()["error"], "invalid_grant")
+        with_verifier = self.url_open(
+            "/oauth/token",
+            data=dict(data, code_verifier=VALID_VERIFIER),
+            headers={"Authorization": f"Basic {basic}"},
+            allow_redirects=False,
+        )
+        self.assertEqual(with_verifier.status_code, 200)
+        self.assertIn("id_token", with_verifier.json())
 
     def test_portal_user_refused_unless_client_allows(self):
         new_test_user(self.env, login="oidc_portal_http", groups="base.group_portal")

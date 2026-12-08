@@ -2,7 +2,13 @@
 
 ## PKCE
 
-Enforced for public clients; strongly recommended for confidential clients too.
+Required for every client, public and confidential (since 19.0.1.5.0; before that only
+for public clients). `/oauth/authorize` answers a request without `code_challenge`
+with `error=invalid_request`, and `/oauth/token` never redeems a code that has no
+challenge: the client secret alone is not enough. An application that signed in
+without PKCE until now has to send `code_challenge` and `code_verifier` before the
+update; there is no switch to turn the requirement off.
+
 `S256` (SHA-256) is required by default — configurable via system parameter
 `odoo_oidc.pkce_require_s256` (default `True`). When enabled, `plain` is rejected at
 both the authorization endpoint and is omitted from the discovery document's
@@ -283,7 +289,6 @@ parameter is missing. Switching one off in the settings stores the explicit valu
 
 ## Hardening TODOs
 
-- Consider PKCE enforcement for confidential clients as well (currently optional).
 - Add anti-phishing UX to the consent page (e.g., display client logo/description).
 - Consider peppering token hashes and adding DB row-level access control.
 - Consider binding authorization codes to the client IP.

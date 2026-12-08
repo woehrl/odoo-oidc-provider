@@ -569,9 +569,11 @@ class OidcController(http.Controller):
             return _redirect_error(redirect_target, "invalid_scope",
                                    "openid scope is not allowed for this client", state)
 
-        if not client.is_confidential and not code_challenge:
+        # PKCE for every client, confidential ones included: the code is then
+        # bound to the browser that asked for it (RFC 9700 §2.1.1).
+        if not code_challenge:
             return _redirect_error(redirect_target, "invalid_request",
-                                   "PKCE code_challenge required for public clients", state)
+                                   "PKCE code_challenge required", state)
 
         if code_challenge_method not in {"S256", "plain"}:
             return _redirect_error(redirect_target, "invalid_request",
