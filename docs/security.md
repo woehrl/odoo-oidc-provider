@@ -235,6 +235,26 @@ a hint issued for somebody else, a CSRF-protected confirmation page is shown fir
 that neither a third-party page nor the holder of some other user's ID token can log
 users out silently.
 
+Ending a session here also deletes the tokens and unused authorization codes that
+were issued from that session, for every client (since 20.0.1.6.0; before that they stayed
+valid until they expired, a refresh token for up to 30 days). They are found by the
+sign-in time of the session, which codes and tokens carry as `auth_time`. Tokens the
+same user obtained in another browser stay valid. The `session_ended` event records
+how many tokens were removed.
+
+What this does not cover:
+
+- A request that finds no Odoo session ends nothing and revokes nothing, even with
+  a valid `id_token_hint`: an ID token is no credential. An application that wants
+  its tokens gone in that case calls `/oauth/revoke` itself.
+- Logging out of Odoo itself (`/web/session/logout`) does not pass through this
+  endpoint and revokes no tokens.
+- A session that signed in before the module recorded the sign-in time has tokens
+  without `auth_time`; they are not revoked.
+- Applications are not notified (no front- or back-channel logout). They notice at
+  the next call to the userinfo, introspection or token endpoint; a JWT access token
+  that an API checks on its own stays valid until it expires.
+
 ## Rate Limiting
 
 Built-in buckets for authorize, token, userinfo, introspect, revoke and end_session.

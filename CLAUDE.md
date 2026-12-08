@@ -147,7 +147,7 @@ System parameters set via `ir.config_parameter`:
 | `/oauth/userinfo` | GET, OPTIONS | Bearer token | User claims |
 | `/oauth/revoke` | POST, OPTIONS | client auth | RFC 7009 token revocation |
 | `/oauth/introspect` | POST, OPTIONS | client auth | RFC 7662 token introspection |
-| `/oauth/end_session` | GET, POST | public | RP-initiated logout: redirect only to registered post-logout URIs; confirmation page unless a verified `id_token_hint` for the signed-in user is presented |
+| `/oauth/end_session` | GET, POST | public | RP-initiated logout: redirect only to registered post-logout URIs; confirmation page unless a verified `id_token_hint` for the signed-in user is presented; ending the session deletes the tokens issued from it (`revoke_for_session()`, matched by `auth_time`) |
 
 ### CORS Strategy
 - Discovery (`/.well-known/*`): `Access-Control-Allow-Origin: *`

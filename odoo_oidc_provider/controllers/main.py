@@ -310,6 +310,13 @@ def _verify_id_token_hint(hint):
     return None
 
 
+def _session_signed_in_at(session_auth_time):
+    """The session's sign-in time in the form codes and tokens store it."""
+    if not session_auth_time:
+        return None
+    return datetime.fromtimestamp(session_auth_time, timezone.utc).replace(tzinfo=None)
+
+
 def _reauthenticated(session_auth_time, marker):
     """Whether the session signed in after this very request demanded it."""
     try:
@@ -658,10 +665,7 @@ class OidcController(http.Controller):
             code_challenge=code_challenge,
             code_challenge_method=code_challenge_method or "S256",
             redirect_uri_explicit=bool(redirect_uri),
-            auth_time=(
-                datetime.fromtimestamp(session_auth_time, timezone.utc).replace(tzinfo=None)
-                if session_auth_time else None
-            ),
+            auth_time=_session_signed_in_at(session_auth_time),
             # Recorded at sign-in; sessions from before that report no amr.
             amr=request.session.get(SESSION_AUTH_AMR) or None,
         )
@@ -1245,7 +1249,16 @@ class OidcController(http.Controller):
                 )
 
         if request.session.uid:
-            _log_event("session_ended", "Session ended via end_session", client=client, user=request.env.user)
+            # The tokens of this session end with it, for every client: a
+            # refresh token would otherwise outlive the logout by weeks.
+            # Tokens of the user's other sessions are left alone.
+            revoked = request.env["auth_oidc.token"].revoke_for_session(
+                request.env.user, _session_signed_in_at(request.session.get(SESSION_AUTH_TIME))
+            )
+            _log_event(
+                "session_ended", f"Session ended via end_session; revoked {revoked} token(s)",
+                client=client, user=request.env.user,
+            )
             session_logout(request.session)
 
         if redirect_target:
