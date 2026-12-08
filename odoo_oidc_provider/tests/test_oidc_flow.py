@@ -883,7 +883,10 @@ class TestOidcHttp(HttpCase):
         )
         admin = self.env.ref("base.user_admin")
         admin.partner_id.commercial_partner_id.write(
-            {"phone": "+49 9971 9951004", "street": "Teststr. 1", "city": "Cham", "zip": "93413", "ref": "K-1"}
+            {
+                "phone": "+49 9971 9951004", "street": "Teststr. 1", "city": "Cham", "zip": "93413", "ref": "K-1",
+                "is_company": True,
+            }
         )
         self.authenticate("admin", "admin")
         params = self._authorize_and_get_code(scope="%20".join(scopes.mapped("name")))
@@ -923,6 +926,53 @@ class TestOidcHttp(HttpCase):
             # The login "admin" is no address, and the contact's e-mail is never emitted.
             self.assertNotIn("email", claims)
             self.assertNotIn("email_verified", claims)
+
+    def test_company_claims_only_for_a_contact_with_a_company(self):
+        scope_org = self.env["auth_oidc.scope"].search([("name", "=", "org")], limit=1)
+        self.client.write(
+            {"auto_consent": True, "allowed_scopes": [(6, 0, (self.scope_openid | scope_org).ids)]}
+        )
+        person = new_test_user(self.env, login="oidc_person", groups="base.group_user")
+        company = self.env["res.partner"].create({"name": "Kanal GmbH", "is_company": True, "vat": "DE123456789"})
+        self.authenticate("oidc_person", "oidc_person")
+
+        def claim_sets():
+            code = self._authorize_and_get_code(scope="openid%20org")["code"][0]
+            payload = self.url_open(
+                "/oauth/token",
+                data={
+                    "grant_type": "authorization_code", "code": code, "client_id": "http-client",
+                    "redirect_uri": "https://app.local/callback", "code_verifier": VALID_VERIFIER,
+                },
+                allow_redirects=False,
+            ).json()
+            segment = payload["id_token"].split(".")[1]
+            userinfo = self.url_open(
+                "/oauth/userinfo",
+                headers={"Authorization": f"Bearer {payload['access_token']}"},
+                allow_redirects=False,
+            )
+            return json.loads(base64.urlsafe_b64decode(segment + "=" * (-len(segment) % 4))), userinfo.json()
+
+        # A person without a company is no company, whatever the name says.
+        self.assertFalse(person.partner_id.is_company)
+        self.assertEqual(person.partner_id.commercial_partner_id, person.partner_id)
+        for claims in claim_sets():
+            self.assertEqual(claims["partner_id"], person.partner_id.id)
+            self.assertFalse([name for name in claims if name.startswith("company_")], claims)
+
+        # A contact person of a company reports that company.
+        person.partner_id.parent_id = company
+        for claims in claim_sets():
+            self.assertEqual(claims["partner_id"], person.partner_id.id)
+            self.assertEqual(claims["company_id"], company.id)
+            self.assertEqual(claims["company_name"], "Kanal GmbH")
+            self.assertEqual(claims["company_vat"], "DE123456789")
+
+        # A user whose own contact is the company reports itself.
+        person.partner_id.write({"parent_id": False, "is_company": True})
+        for claims in claim_sets():
+            self.assertEqual(claims["company_id"], person.partner_id.id)
 
     def test_pkce_is_required_for_confidential_clients_too(self):
         self.env["auth_oidc.client"].create(
