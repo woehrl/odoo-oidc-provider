@@ -160,7 +160,7 @@
                         <group string="Client Type">
                             <field name="is_confidential"
                                    readonly="allow_public_spa"
-                                   help="Confidential clients authenticate with a client secret (server-side web apps, backend services). Public clients use PKCE without a secret (SPAs, native/mobile apps)."/>
+                                   help="Confidential clients authenticate with a client secret (server-side web apps, backend services). Public clients have no secret (SPAs, native/mobile apps). PKCE is required for both."/>
                             <field name="allow_public_spa"
                                    help="Enable for single-page applications or native/mobile apps that cannot securely store a client secret. PKCE is always required for these clients."/>
                             <field name="auto_consent"
