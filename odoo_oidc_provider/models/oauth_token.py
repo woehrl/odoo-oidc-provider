@@ -299,6 +299,25 @@ class OAuthToken(models.Model):
         return total
 
     @api.model
+    def revoke_for_session(self, user, signed_in_at):
+        """Drop the tokens and unused authorization codes issued from the
+        browser session of ``user`` that signed in at ``signed_in_at``.
+        Returns the number of tokens removed.
+
+        Codes and tokens carry the sign-in time of their session
+        (``auth_time``), refreshed tokens included; nothing else ties them to
+        it. Without a sign-in time nothing is removed.
+        """
+        if not user or not signed_in_at:
+            return 0
+        domain = [("user_id", "=", user.id), ("auth_time", "=", signed_in_at)]
+        tokens = self.sudo().search(domain)
+        self.env["auth_oidc.authorization_code"].sudo().search(domain + [("used", "=", False)]).unlink()
+        count = len(tokens)
+        tokens.unlink()
+        return count
+
+    @api.model
     def revoke_for_auth_code(self, auth_code):
         """Revoke all tokens issued from a replayed authorization code."""
         tokens = self.search([("auth_code_id", "=", auth_code.id)])

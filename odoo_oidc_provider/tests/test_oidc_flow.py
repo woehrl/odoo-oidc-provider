@@ -1492,6 +1492,63 @@ class TestOidcHttp(HttpCase):
         self.assertEqual(response.json(), {"message": "Session ended"})
         self.assertEqual(urlparse(self._authorize().headers["Location"]).path, "/web/login")
 
+    def test_end_session_revokes_the_tokens_of_that_session(self):
+        token_model = self.env["auth_oidc.token"]
+        admin = self.env.ref("base.user_admin")
+        # The same user in another browser, signed in an hour earlier.
+        self._sign_in(seconds_ago=3600)
+        elsewhere = self._exchange(self._assert_code(self._authorize()))
+        # Somebody else's tokens.
+        bystander = new_test_user(self.env, login="oidc_other_user", groups="base.group_user")
+        foreign = token_model.create_access_token(self.client, bystander, self.scope_openid)
+        # This browser: tokens, one of them refreshed, and a code not yet redeemed.
+        self._sign_in()
+        here = self._exchange(self._assert_code(self._authorize()))
+        refreshed = self._token_request(grant_type="refresh_token", refresh_token=here["refresh_token"]).json()
+        pending_code = self._assert_code(self._authorize())
+        self.assertEqual(self._userinfo(refreshed["access_token"]).status_code, 200)
+
+        response = self.url_open(f"/oauth/end_session?id_token_hint={here['id_token']}", allow_redirects=False)
+        self.assertEqual(response.json(), {"message": "Session ended"})
+
+        self.assertEqual(self._userinfo(refreshed["access_token"]).status_code, 401)
+        self.assertEqual(self._userinfo(here["access_token"]).status_code, 401)
+        refused = self._token_request(grant_type="refresh_token", refresh_token=refreshed["refresh_token"])
+        self.assertEqual(refused.status_code, 400)
+        self.assertEqual(refused.json()["error"], "invalid_grant")
+        self.assertEqual(
+            self._token_request(
+                grant_type="authorization_code", code=pending_code,
+                redirect_uri="https://app.local/callback", code_verifier=VALID_VERIFIER,
+            ).status_code,
+            400,
+        )
+        # The other browser and the other user keep working.
+        self.assertEqual(self._userinfo(elsewhere["access_token"]).status_code, 200)
+        self.assertEqual(
+            self._token_request(grant_type="refresh_token", refresh_token=elsewhere["refresh_token"]).status_code,
+            200,
+        )
+        self.assertTrue(foreign.exists())
+        event = self.env["auth_oidc.event"].search(
+            [("event_type", "=", "session_ended"), ("user_id", "=", admin.id)], order="id desc", limit=1
+        )
+        self.assertIn("revoked", event.description)
+
+    def test_end_session_without_a_sign_in_time_revokes_nothing(self):
+        # A session from before the sign-in time was recorded: its tokens
+        # cannot be told apart from the user's other tokens.
+        self.authenticate("admin", "admin")
+        tokens = self._exchange(self._assert_code(self._authorize()))
+        response = self.url_open(f"/oauth/end_session?id_token_hint={tokens['id_token']}", allow_redirects=False)
+        self.assertEqual(response.json(), {"message": "Session ended"})
+        self.assertEqual(self._userinfo(tokens["access_token"]).status_code, 200)
+
+    def _userinfo(self, access_token):
+        return self.url_open(
+            "/oauth/userinfo", headers={"Authorization": f"Bearer {access_token}"}, allow_redirects=False
+        )
+
     def test_disallowed_scope_returns_invalid_scope(self):
         self.authenticate("admin", "admin")
         params = self._authorize_and_get_code(scope="profile")
