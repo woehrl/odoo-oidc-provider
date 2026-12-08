@@ -284,16 +284,19 @@ class OAuthAuthorizationCode(models.Model):
             return False
         if self.expires_at and fields.Datetime.to_datetime(self.expires_at) < datetime.utcnow():
             return False
-        if self.code_challenge:
-            if not code_verifier or not PKCE_VERIFIER_RE.match(code_verifier):
-                return False
-            if self.code_challenge_method == "S256":
-                hashed = hashlib.sha256(code_verifier.encode()).digest()
-                verifier_challenge = _b64url_encode(hashed)
-            else:
-                verifier_challenge = code_verifier
-            if not hmac.compare_digest(verifier_challenge, self.code_challenge):
-                return False
+        # /oauth/authorize issues no code without a code_challenge, so a code
+        # lacking one is never redeemed, whatever created it.
+        if not self.code_challenge:
+            return False
+        if not code_verifier or not PKCE_VERIFIER_RE.match(code_verifier):
+            return False
+        if self.code_challenge_method == "S256":
+            hashed = hashlib.sha256(code_verifier.encode()).digest()
+            verifier_challenge = _b64url_encode(hashed)
+        else:
+            verifier_challenge = code_verifier
+        if not hmac.compare_digest(verifier_challenge, self.code_challenge):
+            return False
         self.used = True
         return True
 

@@ -65,7 +65,8 @@ An example for a single-page application is in `docs/example-spa.md`.
 
 ## What is implemented
 
-- **Authorization Code flow with PKCE** (S256; `plain` only when enabled),
+- **Authorization Code flow with PKCE**, required for every client (S256;
+  `plain` only when enabled),
   public and confidential clients (`client_secret_basic`, `client_secret_post`),
   exact redirect URI matching, consent page with optional custom CSS.
 - **Who may sign in** per client: internal users, all users including portal,
