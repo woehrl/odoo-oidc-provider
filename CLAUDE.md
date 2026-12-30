@@ -155,6 +155,7 @@ System parameters set via `ir.config_parameter`:
 
 ## Development Conventions
 
+- **Changelog**: `CHANGELOG.md` in the repository root. Every version gets an entry on each branch, with its own version number, and anything an existing installation or a connected application can notice goes under *Changed behaviour*.
 - **Odoo version**: 18.0 — use modern XML view attributes (`invisible=`, `required=`, `readonly=` with Python expressions) not `modifiers=` JSON
 - **Access control**: All OIDC models require `base.group_system`. Sensitive fields use additional `groups="base.group_system"` attribute
 - **Token security**: Never log or display raw token values. SHA-256 hashed at rest via `_hash_token()`
