@@ -20,7 +20,6 @@ ID Token (when `openid` is granted):
 
 Userinfo:
 - `sub`
-- `preferred_username`
 - `user_type` (`public`, `portal`, or `internal`)
 
 ## Scope-specific claims
@@ -28,7 +27,7 @@ Userinfo:
 | Scope | ID Token claims | Userinfo claims |
 | --- | --- | --- |
 | `openid` | Enables ID Token issuance; no additional claims by itself. | No additional claims. |
-| `profile` | `name` | `name` |
+| `profile` | `name` | `name`, `preferred_username` (the login) |
 | `email` | `email` (the login), `email_verified` | Same as ID Token |
 | `org` | `company_id`, `company_name`, `company_vat`, `company_registry`, `company_country`, `company_city`, `company_zip`, `company_street`, `company_street2`, `company_phone`, `partner_id`, `partner_ref` | Same as ID Token |
 | `groups` | `groups` (list of group external IDs, e.g. `base.group_system`) | `groups` |

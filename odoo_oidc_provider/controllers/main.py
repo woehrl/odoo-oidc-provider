@@ -37,8 +37,14 @@ REAUTH_WINDOW = 600
 RETRIED_BY_ODOO = PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
 
 
-def _json_response(payload, status=200, headers=None):
+def _json_response(payload, status=200, headers=None, no_store=True):
     base_headers = {"Content-Type": "application/json"}
+    if no_store:
+        # RFC 6749 §5.1: responses that carry tokens or other sensitive
+        # information must not be kept by any cache. The public discovery
+        # documents are the only ones that opt out.
+        base_headers["Cache-Control"] = "no-store"
+        base_headers["Pragma"] = "no-cache"
     if headers:
         base_headers.update(headers)
     return http.Response(json.dumps(payload), status=status, headers=base_headers)
@@ -73,6 +79,15 @@ def _issuer_error():
         _logger.error("OIDC issuer misconfigured (%r): %s", issuer, problem)
         return f"Issuer misconfigured: {problem}"
     return None
+
+
+def _id_token_problem(token_model):
+    """Why no ID token can be signed right now, or None. Logged for the
+    operator; the caller answers ``server_error`` without the reason."""
+    problem = _issuer_error() or token_model._jwt_access_token_problem()
+    if problem:
+        _logger.error("Cannot issue ID tokens: %s", problem)
+    return problem
 
 
 def _utc_epoch(naive_utc_dt):
@@ -446,7 +461,7 @@ class OidcController(http.Controller):
                 "groups",
             ],
         }
-        return _json_response(config, headers=_cors_public_headers())
+        return _json_response(config, headers=_cors_public_headers(), no_store=False)
 
     @http.route(
         "/.well-known/jwks.json",
@@ -480,7 +495,7 @@ class OidcController(http.Controller):
             jwk.setdefault("use", key.use)
             jwk.setdefault("alg", key.alg)
             keys.append(jwk)
-        return _json_response({"keys": keys}, headers=_cors_public_headers())
+        return _json_response({"keys": keys}, headers=_cors_public_headers(), no_store=False)
 
     def _render_consent(self, client, scopes, params):
         return _render_page(
@@ -874,6 +889,12 @@ class OidcController(http.Controller):
                 else:
                     redirect_ok = not redirect_uri or redirect_uri == auth_code.redirect_uri
 
+                # Checked before the code is used up: an application that asked
+                # for openid must not be left with tokens but no ID token, and
+                # a code that can be redeemed once the key is back.
+                if "openid" in (auth_code.scope or "").split() and _id_token_problem(token_model):
+                    return _json_response({"error": "server_error"}, status=500, headers=_cors_headers(origin, client))
+
                 if not redirect_ok or not auth_code.consume(code_verifier):
                     return _json_response({"error": "invalid_grant"}, status=400, headers=_cors_headers(origin, client))
 
@@ -930,6 +951,18 @@ class OidcController(http.Controller):
 
             if grant_type == "refresh_token":
                 refresh_token_value = params.get("refresh_token")
+                # As above: a refresh token is not exchanged while the ID
+                # token that belongs to the answer cannot be signed.
+                presented = token_model.search(
+                    [("token", "=", token_model._hash_token(refresh_token_value or "")), ("token_type", "=", "refresh")],
+                    limit=1,
+                )
+                if (
+                    presented.client_id == client
+                    and "openid" in presented.scope_ids.mapped("name")
+                    and _id_token_problem(token_model)
+                ):
+                    return _json_response({"error": "server_error"}, status=500, headers=_cors_headers(origin, client))
                 access, new_refresh = token_model.rotate_refresh_token(
                     refresh_token_value, client
                 )
@@ -1103,12 +1136,12 @@ class OidcController(http.Controller):
 
             user = token.user_id.sudo()
             scopes = set(token.scope_ids.mapped("name"))
-            payload = {
-                "sub": str(user.id),
-                "preferred_username": user.login,
-            }
+            payload = {"sub": str(user.id)}
             if "profile" in scopes:
                 payload["name"] = user.name
+                # The login is usually the e-mail address: it is a profile
+                # claim (OIDC Core §5.4), not something every token may read.
+                payload["preferred_username"] = user.login
             if "email" in scopes:
                 payload.update(user._oidc_email_claims())
             partner = user.partner_id
