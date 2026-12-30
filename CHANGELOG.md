@@ -5,6 +5,19 @@ application should know about, newest first. *Changed behaviour* lists what an e
 installation or application can notice after the update. Versions before 20.0.1.9.0 are
 in the git history only.
 
+## 20.0.1.9.1 (2026-12-30)
+
+### Fixed
+
+- Client form: the explanations above the redirect URIs, the post-logout redirect
+  URIs, the allowed scopes and the consent page CSS, and the note about the secret of
+  a new client, were squeezed into the narrow label column. They now use the full
+  width, as do the fields below them.
+
+### Updating
+
+- The update replaces the form view. Nothing else changes.
+
 ## 20.0.1.9.0 (2026-12-30)
 
 ### Changed behaviour
