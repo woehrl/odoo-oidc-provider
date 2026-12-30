@@ -171,7 +171,7 @@
                     <notebook>
                         <page string="Security" name="security">
                             <group string="Client Authentication" invisible="not is_confidential or allow_public_spa">
-                                <div class="alert alert-warning" role="alert"
+                                <div class="alert alert-warning" role="alert" colspan="2"
                                      invisible="not is_confidential or allow_public_spa or id">
                                     <i class="fa fa-exclamation-triangle me-1"/>
                                     Save the record first — a secret will be auto-generated. It is stored hashed and cannot be viewed: use Generate New Secret to get one you can copy.
@@ -220,41 +220,41 @@
                             </group>
 
                             <group string="Redirect URIs">
-                                <div class="text-muted mb4">
+                                <div class="text-muted mb4" colspan="2">
                                     Enter one URI per line. Validation is an <strong>exact string match</strong> — no wildcards, no path prefixes.
                                     Always use HTTPS URIs in production.
                                 </div>
-                                <field name="redirect_uris" widget="text" nolabel="1"
+                                <field name="redirect_uris" widget="text" nolabel="1" colspan="2"
                                        placeholder="https://app.example.com/callback&#10;https://app.example.com/silent-renew&#10;http://localhost:3000/callback  (dev only)"/>
                             </group>
 
                             <group string="Post-Logout Redirect URIs">
-                                <div class="text-muted mb4">
+                                <div class="text-muted mb4" colspan="2">
                                     Targets allowed for <code>post_logout_redirect_uri</code> at the end_session endpoint.
                                     One URI per line, <strong>exact string match</strong>. If empty, logout never redirects.
                                 </div>
-                                <field name="post_logout_redirect_uris" widget="text" nolabel="1"
+                                <field name="post_logout_redirect_uris" widget="text" nolabel="1" colspan="2"
                                        placeholder="https://app.example.com/logged-out"/>
                             </group>
 
                             <group string="Allowed Scopes">
-                                <div class="text-muted mb4">
+                                <div class="text-muted mb4" colspan="2">
                                     Scopes this client may request. Scopes not listed here are filtered out;
                                     if nothing remains (or <code>openid</code> itself is filtered) the request is rejected with <code>invalid_scope</code>.
                                     If empty, <strong>all scope requests are denied</strong> (unless <em>Allow all scopes when unset</em> is enabled in Settings — not recommended).
                                 </div>
-                                <field name="allowed_scopes" widget="many2many_tags" nolabel="1"/>
+                                <field name="allowed_scopes" widget="many2many_tags" nolabel="1" colspan="2"/>
                             </group>
                         </page>
 
                         <page string="Consent Page" name="consent_page">
                             <group>
-                                <div class="text-muted mb8">
+                                <div class="text-muted mb8" colspan="2">
                                     Custom CSS injected into the consent page <strong>for this client only</strong>,
                                     appended after the global consent CSS configured in Settings.
                                     Use this to apply client-specific branding or layout adjustments.
                                 </div>
-                                <field name="consent_css" widget="text" nolabel="1"
+                                <field name="consent_css" widget="text" nolabel="1" colspan="2"
                                        placeholder="/* Client-specific consent page styles */&#10;.card { border-color: #0d6efd; }&#10;.card-header { background-color: #0d6efd; }&#10;.btn-primary { background-color: #0d6efd; border-color: #0d6efd; }"/>
                             </group>
                         </page>
