@@ -79,7 +79,8 @@ Opaque random strings by default. Per client they can be signed JWTs (RFC 9068,
 
 ID Tokens are JWTs signed with the active `auth_oidc.key` (preferred: RS256).
 The public JWK is auto-derived from the private key PEM and exposed at
-`/.well-known/jwks.json`. Inactive or expired keys are excluded from the JWKS response.
+`/.well-known/jwks.json`. Inactive or expired keys are excluded from the JWKS response;
+a key stops signing 65 minutes before it expires if there is another one.
 
 Standard claims always present: `iss`, `sub`, `aud`, `iat`, `exp`, `auth_time`, `azp`,
 `user_type`. Optional: `nonce` (if provided in authorize request), `at_hash`, `amr`, `acr`.

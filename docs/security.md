@@ -134,7 +134,12 @@ Manage signing keys in `auth_oidc.key`. Store private keys restricted to
 `base.group_system`. Only RS256 with RSA keys (2048-bit generated in the UI) is
 supported. Rotate keys regularly; the JWKS endpoint automatically skips inactive or
 expired keys, allowing zero-downtime rotation when a new key is added before the old
-one is expired. Tokens are signed with an active key that has not expired; when every
+one is expired. Tokens are signed with an active key that has not expired. When several
+are valid, the one that expires first signs until 65 minutes before its expiry; then the
+next one takes over, so that every signed token (valid for at most an hour) ends while its
+key is still published. Add the new key before that point: without one the old key goes on
+signing until it expires, a warning is logged, and the tokens from its last hour can no
+longer be verified afterwards. When every
 key has expired, no ID token or JWT access token is issued and an error is logged, rather
 than signing with a key the JWKS endpoint no longer publishes. The token endpoint then
 answers `server_error` for every request that would include an ID token (scope `openid`)

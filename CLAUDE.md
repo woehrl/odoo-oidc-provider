@@ -103,7 +103,7 @@ No token outlives `grant_started_at` + `odoo_oidc.refresh_token_max_days` (defau
 One-time use, 10-min TTL, stored as SHA-256 hash (raw via `code_value` computed field, lookup via `find_by_code()`). Replay of a consumed code revokes all tokens issued from it. PKCE verifiers must match RFC 7636 (43–128 chars, unreserved set). Fields: `code` (hash), `client_id`, `user_id`, `redirect_uri`, `redirect_uri_explicit`, `scope`, `nonce`, `code_challenge`, `code_challenge_method` (plain/S256), `expires_at`, `used`.
 
 ### `auth_oidc.key` — JWT Signing Keys
-Fields: `name`, `kid` (unique, published in JWKS), `alg` (RS256), `kty` (RSA), `use` (sig), `public_jwk` (auto-derived from private key), `private_key_pem` (system group only), `active`, `expires_at`. `get_active_signing_key()` returns an active key that has not expired, or nothing: never sign with a key the JWKS endpoint does not publish.
+Fields: `name`, `kid` (unique, published in JWKS), `alg` (RS256), `kty` (RSA), `use` (sig), `public_jwk` (auto-derived from private key), `private_key_pem` (system group only), `active`, `expires_at`. `get_active_signing_key()` returns an active key that has not expired, or nothing: never sign with a key the JWKS endpoint does not publish. A key within `SIGNING_KEY_MARGIN` (65 minutes, longer than any signed token lives) of its expiry signs only when there is no other; raise the margin if signed tokens ever live longer.
 
 ### `auth_oidc.consent` — User Consent Records
 Unique per `(user_id, client_id)`. Fields: `user_id`, `client_id`, `scope_ids`, `granted`, `granted_at`. `covers_scopes()` checks if saved consent covers all requested scopes.
@@ -183,8 +183,8 @@ System parameters set via `ir.config_parameter`:
 
 ### Key rotation (zero-downtime)
 1. Generate a new key (Configuration → Keys → New → Generate RSA Keypair)
-2. Set `expires_at` on the old key to near future
-3. After all tokens signed with old key expire, deactivate old key
+2. Set `expires_at` on the old key, more than 65 minutes ahead. It goes on signing until 65 minutes before that; then the new key takes over, and the last tokens of the old key end before it leaves the JWKS
+3. Once the old key has expired, deactivate it
 
 ### Testing
 ```
