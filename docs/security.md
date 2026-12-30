@@ -135,9 +135,13 @@ Manage signing keys in `auth_oidc.key`. Store private keys restricted to
 supported. Rotate keys regularly; the JWKS endpoint automatically skips inactive or
 expired keys, allowing zero-downtime rotation when a new key is added before the old
 one is expired. Tokens are signed with an active key that has not expired; when every
-key has expired, no ID token or JWT access token is issued (the token response carries
-`id_token_error`, JWT access tokens fail with `server_error`) and an error is logged,
-rather than signing with a key the JWKS endpoint no longer publishes.
+key has expired, no ID token or JWT access token is issued and an error is logged, rather
+than signing with a key the JWKS endpoint no longer publishes. The token endpoint then
+answers `server_error` for every request that would include an ID token (scope `openid`)
+or a JWT access token, **before** the authorization code or refresh token is used up: once
+a key is back, the same code (within its ten minutes) or refresh token still works. Only
+a problem that shows up while the ID token is being built is still reported as
+`id_token_error` next to the tokens.
 
 ## Issuer
 
@@ -283,11 +287,18 @@ Use a reverse proxy or WAF for additional protection.
 
 `auth_oidc.event` records code issuance, token issuance/rotation, introspection,
 revocation, and consent denial — with IP address and User-Agent. Monitor this table
-for anomalies.
+for anomalies. Administrators can read the events; no access right lets anybody create,
+change or delete them (the module writes them, the daily vacuum removes old ones).
 
 Events older than `odoo_oidc.event_retention_days` (default 180, Settings → OIDC
 Provider → Audit Event Retention) are deleted by Odoo's daily vacuum; `0` keeps them
 for good. Export what you need to keep longer.
+
+## Caching
+
+Every JSON answer of the token, userinfo, introspection and revocation endpoints, errors
+included, carries `Cache-Control: no-store` and `Pragma: no-cache` (RFC 6749 §5.1). The
+discovery document and the JWKS are public and carry no such header.
 
 ## Error Handling
 
