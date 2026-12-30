@@ -50,10 +50,12 @@ msgstr "<i class=\"fa fa-check me-1\"/>السماح بالوصول"
 msgid ""
 "<i class=\"fa fa-exclamation-triangle me-1\"/>\n"
 "                                    Save the record first — a secret will be"
-" auto-generated. You can then view or regenerate it."
+" auto-generated. It is stored hashed and cannot be viewed: use Generate New"
+" Secret to get one you can copy."
 msgstr ""
 "<i class=\"fa fa-exclamation-triangle me-1\"/> احفظ السجل أولاً — سيتم توليد"
-" سر تلقائياً. يمكنك بعد ذلك عرضه أو إعادة توليده."
+" سر تلقائياً. يُخزَّن السر مُجزّأً (hash) ولا يمكن عرضه: استخدم «توليد سر"
+" جديد» للحصول على سر يمكنك نسخه."
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_secret_reveal_form
@@ -758,11 +760,11 @@ msgid ""
 "Enforce the <code>S256</code> code challenge method and reject\n"
 "                            <code>plain</code> on the authorization"
 " endpoint.\n"
-"                            Always required for public clients regardless of"
-" this setting."
+"                            Applies to all clients. PKCE itself is always"
+" required."
 msgstr ""
 "فرض طريقة تحدي الكود <code>S256</code> ورفض <code>plain</code> في نقطة نهاية"
-" التفويض. مطلوب دائماً للعملاء العامين بغض النظر عن هذا الإعداد."
+" التفويض. ينطبق ذلك على جميع العملاء. أما PKCE نفسه فمطلوب دائماً."
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
@@ -1369,13 +1371,13 @@ msgstr "موفر OpenID Connect"
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
 msgid ""
-"Optional expiry date. Expired keys are skipped during signing but still"
-" returned in JWKS so relying parties can verify previously issued tokens."
-" Leave empty for no expiry."
+"Optional expiry date. An expired key no longer signs tokens and is no longer"
+" published in the JWKS, so tokens it signed can no longer be verified. Leave"
+" empty for no expiry."
 msgstr ""
-"تاريخ انتهاء صلاحية اختياري. يتم تخطي المفاتيح المنتهية الصلاحية عند"
-" التوقيع، لكنها تظل مُدرجة في JWKS حتى تتمكن الأطراف المعتمِدة من التحقق من"
-" الرموز الصادرة سابقاً. اتركه فارغاً لعدم انتهاء الصلاحية."
+"تاريخ انتهاء صلاحية اختياري. المفتاح المنتهي الصلاحية لا يوقّع الرموز بعد"
+" ذلك ولا يُنشر في JWKS، ولذلك لا يعود بالإمكان التحقق من الرموز التي وقّعها."
+" اتركه فارغاً لعدم انتهاء الصلاحية."
 
 #. module: odoo_oidc_provider
 #: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__pkce_require_s256
