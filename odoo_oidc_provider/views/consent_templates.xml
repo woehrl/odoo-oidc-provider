@@ -2,6 +2,10 @@
 <odoo>
     <template id="consent_page" name="OIDC Consent">
         <t t-call="web.layout">
+            <!-- web.layout brings no stylesheet of its own. -->
+            <t t-set="head">
+                <t t-call-assets="web.assets_frontend" t-js="false"/>
+            </t>
             <t t-set="global_css" t-value="request.env['ir.config_parameter'].sudo().get_param('odoo_oidc.consent_css', '')"/>
             <t t-if="global_css">
                 <style t-raw="global_css"/>
@@ -91,6 +95,10 @@
 
     <template id="reauth_confirm_page" name="OIDC Sign-in Again Confirmation">
         <t t-call="web.layout">
+            <!-- web.layout brings no stylesheet of its own. -->
+            <t t-set="head">
+                <t t-call-assets="web.assets_frontend" t-js="false"/>
+            </t>
             <div class="oe_structure">
                 <div class="container" style="max-width: 520px; margin-top: 60px; margin-bottom: 60px;">
                     <div class="card shadow-sm">
@@ -134,6 +142,10 @@
 
     <template id="logout_confirm_page" name="OIDC Logout Confirmation">
         <t t-call="web.layout">
+            <!-- web.layout brings no stylesheet of its own. -->
+            <t t-set="head">
+                <t t-call-assets="web.assets_frontend" t-js="false"/>
+            </t>
             <div class="oe_structure">
                 <div class="container" style="max-width: 520px; margin-top: 60px; margin-bottom: 60px;">
                     <div class="card shadow-sm">
