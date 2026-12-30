@@ -34,7 +34,7 @@ File paths in this document are relative to the module folder `odoo_oidc_provide
 
 | Endpoint | Methods | Auth | Description |
 |---|---|---|---|
-| `/.well-known/openid-configuration` | GET, OPTIONS | public | RFC 8414 / OIDC Discovery |
+| `/.well-known/openid-configuration`, `/.well-known/oauth-authorization-server` | GET, OPTIONS | public | RFC 8414 / OIDC Discovery, one document under both names |
 | `/.well-known/jwks.json` | GET, OPTIONS | public | Public signing keys (JWK Set) |
 | `/oauth/authorize` | GET, POST | user (Odoo session) | Authorization Code + PKCE |
 | `/oauth/token` | POST, OPTIONS | public (client auth) | Token issuance and refresh |

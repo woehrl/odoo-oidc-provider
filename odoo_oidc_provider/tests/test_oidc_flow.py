@@ -1624,6 +1624,36 @@ class TestOidcHttp(HttpCase):
         )
         self.assertIn("revoked", event.description)
 
+    def test_client_set_to_stay_connected_survives_end_session(self):
+        token_model = self.env["auth_oidc.token"]
+        admin = self.env.ref("base.user_admin")
+        self._sign_in()
+        first = self._exchange(self._assert_code(self._authorize()))
+        signed_in_at = token_model.search([("token", "=", token_model._hash_token(first["access_token"]))]).auth_time
+        self.assertTrue(signed_in_at)
+        archived = self.env["auth_oidc.client"].create({
+            "name": "Archived", "client_id": "archived-client", "redirect_uris": "https://old.local/callback",
+            "active": False,
+        })
+        leftover = token_model.create_access_token(archived, admin, self.scope_openid, auth_time=signed_in_at)
+        pending_code = self._assert_code(self._authorize())
+        self.client.keep_tokens_on_logout = True
+        # A client from before the option existed has no value in the column.
+        self.env.flush_all()
+        self.env.cr.execute("UPDATE auth_oidc_client SET keep_tokens_on_logout = NULL WHERE id = %s", [archived.id])
+        self.env.invalidate_all()
+
+        self.url_open(f"/oauth/end_session?id_token_hint={first['id_token']}", allow_redirects=False)
+        self.assertEqual(self._userinfo(first["access_token"]).status_code, 200)
+        self.assertFalse(leftover.exists())
+        # A sign-in that was under way can be completed.
+        self.assertIn("access_token", self._exchange(pending_code))
+        # It stays connected after a refresh, until the password changes.
+        second = self._token_request(grant_type="refresh_token", refresh_token=first["refresh_token"]).json()
+        self.assertEqual(self._userinfo(second["access_token"]).status_code, 200)
+        admin.password = "another-password"
+        self.assertEqual(self._userinfo(second["access_token"]).status_code, 401)
+
     def test_end_session_without_a_sign_in_time_revokes_nothing(self):
         # A session from before the sign-in time was recorded: its tokens
         # cannot be told apart from the user's other tokens.
@@ -1831,6 +1861,45 @@ class TestOidcHttp(HttpCase):
             allow_redirects=False,
         )
         self.assertFalse(response.headers.get("Access-Control-Allow-Origin"))
+
+    def test_resource_must_be_the_audience_of_the_client(self):
+        """RFC 8707: tokens are only issued for the API the client is registered for."""
+        self._sign_in()
+        own, foreign = "&resource=https%3A%2F%2Fapi.test%2Fmcp", "&resource=https%3A%2F%2Fother.test%2Fmcp"
+        # Without an audience there is nothing to compare with.
+        self._assert_code(self._authorize(foreign))
+
+        self.client.access_token_audience = "https://api.test/mcp"
+        for extra in (foreign, own + foreign):
+            refused = self._authorize(extra)
+            self.assertEqual(refused.status_code, 303)
+            self.assertIn("error=invalid_target", refused.headers["Location"])
+        self._assert_code(self._authorize())
+        self._assert_code(self._authorize(own + "%2F"))
+        code = self._assert_code(self._authorize(own))
+        exchange = {
+            "grant_type": "authorization_code", "code": code,
+            "redirect_uri": "https://app.local/callback", "code_verifier": VALID_VERIFIER,
+        }
+        refused = self._token_request(resource="https://other.test/mcp", **exchange)
+        self.assertEqual((refused.status_code, refused.json()["error"]), (400, "invalid_target"))
+        # The code was not spent on the refusal.
+        tokens = self._token_request(resource="https://api.test/mcp", **exchange).json()
+        self.assertIn("access_token", tokens)
+        refused = self._token_request(
+            grant_type="refresh_token", refresh_token=tokens["refresh_token"], resource="https://other.test/mcp",
+        )
+        self.assertEqual(refused.json()["error"], "invalid_target")
+        refreshed = self._token_request(
+            grant_type="refresh_token", refresh_token=tokens["refresh_token"], resource="https://api.test/mcp",
+        )
+        self.assertEqual(refreshed.status_code, 200)
+
+    def test_metadata_is_served_under_the_oauth_name_as_well(self):
+        response = self.url_open("/.well-known/oauth-authorization-server")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), self._discovery())
+        self.assertEqual(response.headers["Access-Control-Allow-Origin"], "*")
 
     def _discovery(self):
         response = self.url_open("/.well-known/openid-configuration")

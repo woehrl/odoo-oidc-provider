@@ -94,6 +94,18 @@ def _id_token_problem(token_model):
     return problem
 
 
+def _foreign_resource(client):
+    """Whether the request asks for tokens for another API than the client's.
+
+    RFC 8707: ``resource`` names the API the tokens are for and may be repeated.
+    Tokens of a client are for its Access Token Audience and nothing else; a
+    client without one has nothing to compare with, and the parameter is ignored.
+    """
+    audience = client._resource_audience()
+    asked = request.httprequest.values.getlist("resource")
+    return bool(audience) and any(item.strip().rstrip("/") != audience for item in asked)
+
+
 def _utc_epoch(naive_utc_dt):
     """Epoch seconds for a naive datetime that is known to be UTC (Odoo's
     storage convention). A bare .timestamp() would interpret it as local time."""
@@ -396,8 +408,10 @@ def _redirect_error(redirect_uri, error, description=None, state=None):
 
 
 class OidcController(http.Controller):
+    # The same document under both names: OAuth clients that do not speak OpenID
+    # Connect, MCP clients among them, look under the one of RFC 8414 first.
     @http.route(
-        "/.well-known/openid-configuration",
+        ["/.well-known/openid-configuration", "/.well-known/oauth-authorization-server"],
         auth="public",
         type="http",
         csrf=False,
@@ -604,6 +618,10 @@ class OidcController(http.Controller):
             if _bool_param("odoo_oidc.pkce_require_s256", True):
                 return _redirect_error(redirect_target, "invalid_request",
                                        "code_challenge_method=plain not allowed; use S256", state)
+
+        if _foreign_resource(client):
+            return _redirect_error(redirect_target, "invalid_target",
+                                   "The requested resource is not the one this client is registered for", state)
 
         # prompt is a space-delimited list (OIDC Core §3.1.2.1).
         prompts = set((prompt or "").split())
@@ -860,6 +878,9 @@ class OidcController(http.Controller):
             client = self._authenticate_client(params)
             if not client:
                 return _json_response({"error": "invalid_client"}, status=401, headers=_cors_headers(origin))
+
+            if _foreign_resource(client):
+                return _json_response({"error": "invalid_target"}, status=400, headers=_cors_headers(origin, client))
 
             if client._signs_access_tokens():
                 # Check before a code or refresh token is used up: a JWT that
@@ -1286,8 +1307,9 @@ class OidcController(http.Controller):
                 )
 
         if request.session.uid:
-            # The tokens of this session end with it, for every client: a
-            # refresh token would otherwise outlive the logout by weeks.
+            # The tokens of this session end with it, for every client that is
+            # not set to stay connected: a refresh token would otherwise
+            # outlive the logout by weeks.
             # Tokens of the user's other sessions are left alone.
             revoked = request.env["auth_oidc.token"].revoke_for_session(
                 request.env.user, _session_signed_in_at(request.session.get(SESSION_AUTH_TIME))
