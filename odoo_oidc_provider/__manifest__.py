@@ -2,7 +2,7 @@
     "name": "OpenID Connect Provider",
     "summary": "Sign in to other applications with your Odoo account: Odoo as OpenID Connect (OIDC) and OAuth 2.0 identity provider for single sign-on (SSO)",
     "icon": "/odoo_oidc_provider/static/description/icon.png",
-    "version": "18.0.1.10.1",
+    "version": "18.0.1.10.2",
     "author": "Florian Wöhrl",
     "support": "fw@woehrl.biz",
     "license": "LGPL-3",

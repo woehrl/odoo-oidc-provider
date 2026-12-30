@@ -750,6 +750,33 @@ class TestAuthenticationClaims(TransactionCase):
         unlimited = keys.create({"name": "Unlimited"})
         self.assertEqual(keys.get_active_signing_key(), unlimited)
 
+    def test_next_key_signs_before_the_old_one_expires(self):
+        """A key signs only tokens it outlives, unless there is no other key."""
+        keys = self.env["auth_oidc.key"]
+        keys.search([]).write({"active": False})
+        logger = "odoo.addons.odoo_oidc_provider.models.oauth_authorization"
+
+        def key(name, **left):
+            return keys.create({"name": name, "expires_at": datetime.utcnow() + timedelta(**left)})
+
+        closing = key("Closing", minutes=30)
+        with self.assertLogs(logger, "WARNING"):
+            self.assertEqual(keys.get_active_signing_key(), closing)
+        # Two keys near their end: the one that lasts longer.
+        later = key("Later", minutes=50)
+        with self.assertLogs(logger, "WARNING"):
+            self.assertEqual(keys.get_active_signing_key(), later)
+        # A key that lasts takes over at once, with or without an expiry date.
+        unlimited = keys.create({"name": "Unlimited"})
+        self.assertEqual(keys.get_active_signing_key(), unlimited)
+        following = key("Following", days=30)
+        self.assertEqual(keys.get_active_signing_key(), following)
+        # Until the margin is reached the key that expires first signs.
+        earlier = key("Earlier", minutes=70)
+        self.assertEqual(keys.get_active_signing_key(), earlier)
+        earlier.expires_at = datetime.utcnow() + timedelta(minutes=61)
+        self.assertEqual(keys.get_active_signing_key(), following)
+
     def test_acr_follows_amr(self):
         claims = self.env["auth_oidc.token"]._authentication_claims
         when = datetime(2026, 1, 2, 3, 4, 5)

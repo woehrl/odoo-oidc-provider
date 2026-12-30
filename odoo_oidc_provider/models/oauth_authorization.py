@@ -15,6 +15,11 @@ from odoo.http import request
 EVENT_RETENTION_DAYS_PARAM = "odoo_oidc.event_retention_days"
 EVENT_RETENTION_DAYS_DEFAULT = 180
 
+# ID tokens and JWT access tokens are valid for at most an hour, and an expired
+# key is no longer published: a key that expires sooner than this (with five
+# minutes for clocks that differ) signs only when there is no other.
+SIGNING_KEY_MARGIN = timedelta(minutes=65)
+
 _logger = logging.getLogger(__name__)
 
 
@@ -79,14 +84,31 @@ class OAuthKey(models.Model):
 
     @api.model
     def get_active_signing_key(self):
+        """The key to sign with now, or an empty recordset.
+
+        The key that expires first, as long as it outlives the tokens it signs.
+        Near its expiry the next key takes over. If there is none, the key that
+        lasts longest goes on signing until it expires: tokens that cannot be
+        verified for their last minutes are better than no sign-in at all.
+        """
         domain = [("use", "=", "sig"), ("active", "=", True)]
         candidates = self.search(domain, order="expires_at asc, id desc")
         now = datetime.utcnow()
+        closing = self.browse()
         for key in candidates:
             if not key.expires_at:
                 return key
-            if fields.Datetime.to_datetime(key.expires_at) > now:
+            expires_at = fields.Datetime.to_datetime(key.expires_at)
+            if expires_at > now + SIGNING_KEY_MARGIN:
                 return key
+            if expires_at > now:
+                closing = key
+        if closing:
+            _logger.warning(
+                "OIDC: signing key %s expires at %s UTC and there is no other key; tokens it signs now"
+                " cannot be verified after that. Add a new key.", closing.kid, closing.expires_at,
+            )
+            return closing
         # Every key has expired. The JWKS endpoint no longer publishes them,
         # so nobody could verify a token signed with one: refuse instead.
         if candidates:
