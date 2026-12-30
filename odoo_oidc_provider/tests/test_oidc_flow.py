@@ -1682,6 +1682,20 @@ class TestOidcHttp(HttpCase):
                 self.assertEqual(response.headers.get("X-Frame-Options"), "DENY")
                 self.assertEqual(response.headers.get("Content-Security-Policy"), "frame-ancestors 'none'")
 
+    def test_pages_bring_a_stylesheet(self):
+        # web.layout loads none: without the assets the pages are bare text.
+        self.env["auth_oidc.consent"].search([("client_id", "=", self.client.id)]).unlink()
+        self.client.auto_consent = False
+        self._sign_in(seconds_ago=30)
+        pages = {
+            "consent": self._authorize(),
+            "sign in again": self._authorize("&prompt=login"),
+            "sign out": self.url_open("/oauth/end_session", allow_redirects=False),
+        }
+        for name, response in pages.items():
+            with self.subTest(page=name):
+                self.assertRegex(response.text, r'<link[^>]+web\.assets_frontend[^>]*\.css')
+
     def test_logout_confirmation_shows_client_name(self):
         self.authenticate("admin", "admin")
         response = self.url_open("/oauth/end_session?client_id=http-client", allow_redirects=False)

@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <template id="consent_page" name="OIDC Consent">
-        <t t-call="web.layout">
+        <!-- web.layout brings no stylesheet of its own. Since 20.0 a value set
+             inside t-call does not reach the called template: pass it on. -->
+        <t t-set="head">
+            <t t-call-assets="web.assets_frontend" t-js="false"/>
+        </t>
+        <t t-call="web.layout" head="head">
             <!-- global_css/client_css are passed as Markup by the controller:
                  CSS must reach the browser unescaped (">" selectors). Both
                  values are editable by base.group_system only. -->
@@ -92,7 +97,12 @@
     </template>
 
     <template id="reauth_confirm_page" name="OIDC Sign-in Again Confirmation">
-        <t t-call="web.layout">
+        <!-- web.layout brings no stylesheet of its own. Since 20.0 a value set
+             inside t-call does not reach the called template: pass it on. -->
+        <t t-set="head">
+            <t t-call-assets="web.assets_frontend" t-js="false"/>
+        </t>
+        <t t-call="web.layout" head="head">
             <div class="oe_structure">
                 <div class="container" style="max-width: 520px; margin-top: 60px; margin-bottom: 60px;">
                     <div class="card shadow-sm">
@@ -135,7 +145,12 @@
     </template>
 
     <template id="logout_confirm_page" name="OIDC Logout Confirmation">
-        <t t-call="web.layout">
+        <!-- web.layout brings no stylesheet of its own. Since 20.0 a value set
+             inside t-call does not reach the called template: pass it on. -->
+        <t t-set="head">
+            <t t-call-assets="web.assets_frontend" t-js="false"/>
+        </t>
+        <t t-call="web.layout" head="head">
             <div class="oe_structure">
                 <div class="container" style="max-width: 520px; margin-top: 60px; margin-bottom: 60px;">
                     <div class="card shadow-sm">
