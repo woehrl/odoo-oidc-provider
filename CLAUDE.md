@@ -109,7 +109,7 @@ Fields: `name`, `kid` (unique, published in JWKS), `alg` (RS256), `kty` (RSA), `
 Unique per `(user_id, client_id)`. Fields: `user_id`, `client_id`, `scope_ids`, `granted`, `granted_at`. `covers_scopes()` checks if saved consent covers all requested scopes.
 
 ### `auth_oidc.event` — Audit Log
-Immutable records. `_order = "create_date desc"`. Fields: `event_type`, `description`, `client_id`, `user_id`, `ip_address`, `user_agent`.
+Immutable records: `base.group_system` may read them, nothing else (the module writes them with `sudo()`). `_order = "create_date desc"`. Fields: `event_type`, `description`, `client_id`, `user_id`, `ip_address`, `user_agent`.
 `_log()` records an event from model code; `_gc_events()` (autovacuum) deletes events older than `odoo_oidc.event_retention_days`.
 
 Event types: `authorization_code`, `access_denied`, `token_issued`, `token_rotated`, `token_revoked`, `token_revoke_failed`, `token_introspected`, `token_introspection_failed`, `consent_denied`, `userinfo`, `userinfo_failed`, `client_revoked`, `session_ended`.
