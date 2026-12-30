@@ -81,7 +81,7 @@ The repository root is an **addons directory**, not the module: the module lives
 ## Data Models
 
 ### `auth_oidc.client` — OAuth Applications
-Key fields: `name`, `client_id` (unique, public), `client_secret` (system only, SHA-256 hashed at rest with `sha256$` prefix, shown once at generation in a dialog whose record is never saved — `auth_oidc.secret_reveal.secret` is `store=False`, do not store a raw secret anywhere; legacy plaintext values are hashed by the 18.0.1.6.0 migration and otherwise on first use via `verify_secret()`), `redirect_uris` (text, one per line, exact match), `post_logout_redirect_uris` (text, one per line, exact match — end_session targets), `allowed_scopes` (m2m → scope), `is_confidential`, `allow_public_spa`, `auto_consent`, `active`, `consent_css`, `access_mode` (internal/all/groups, default internal), `access_group_ids` (m2m → res.groups), `access_token_format` (opaque/jwt, default opaque), `access_token_audience` (the API's identifier, required for jwt; never equal to any client's `client_id`, see `_check_access_token_audience()`).
+Key fields: `name`, `client_id` (unique, public), `client_secret` (system only, SHA-256 hashed at rest with `sha256$` prefix, shown once at generation in a dialog whose record is never saved — `auth_oidc.secret_reveal.secret` is `store=False`, do not store a raw secret anywhere; legacy plaintext values are hashed by the 18.0.1.6.0 migration and otherwise on first use via `verify_secret()`), `redirect_uris` (text, one per line, exact match), `post_logout_redirect_uris` (text, one per line, exact match — end_session targets), `allowed_scopes` (m2m → scope), `is_confidential`, `allow_public_spa`, `auto_consent`, `active`, `consent_css`, `access_mode` (internal/all/groups, default internal), `access_group_ids` (m2m → res.groups), `access_token_format` (opaque/jwt, default opaque), `access_token_audience` (the API's identifier, required for jwt; never equal to any client's `client_id`, see `_check_access_token_audience()`; with an audience, a `resource` parameter (RFC 8707) naming anything else is refused with `invalid_target` at authorize and token, `_foreign_resource()`), `keep_tokens_on_logout` (default off; `revoke_for_session()` leaves this client's tokens alone).
 
 `_user_allowed(user)` decides who may sign in (never deactivated or public users). It is checked at authorize, token, refresh, userinfo and introspection.
 
@@ -140,7 +140,7 @@ System parameters set via `ir.config_parameter`:
 
 | Path | Methods | Auth | Description |
 |------|---------|------|-------------|
-| `/.well-known/openid-configuration` | GET, OPTIONS | public | RFC 8414 discovery document |
+| `/.well-known/openid-configuration`, `/.well-known/oauth-authorization-server` | GET, OPTIONS | public | RFC 8414 discovery document, the same under both names |
 | `/.well-known/jwks.json` | GET, OPTIONS | public | Public signing keys (CORS: `*`) |
 | `/oauth/authorize` | GET, POST | Odoo session | Authorization Code + PKCE flow; `prompt=login` and `max_age` force a new sign-in (`_login_required()`, `_force_login()`), after a confirmation page (`reauth_confirm_page`): a link alone must not end the session |
 | `/oauth/token` | POST, OPTIONS | client auth | Token exchange and refresh |

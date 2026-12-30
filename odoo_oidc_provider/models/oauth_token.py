@@ -306,11 +306,15 @@ class OAuthToken(models.Model):
 
         Codes and tokens carry the sign-in time of their session
         (``auth_time``), refreshed tokens included; nothing else ties them to
-        it. Without a sign-in time nothing is removed.
+        it. Without a sign-in time nothing is removed. Clients set to stay
+        connected (``keep_tokens_on_logout``) are left out.
         """
         if not user or not signed_in_at:
             return 0
-        domain = [("user_id", "=", user.id), ("auth_time", "=", signed_in_at)]
+        domain = [
+            ("user_id", "=", user.id), ("auth_time", "=", signed_in_at),
+            ("client_id.keep_tokens_on_logout", "=", False),
+        ]
         tokens = self.sudo().search(domain)
         self.env["auth_oidc.authorization_code"].sudo().search(domain + [("used", "=", False)]).unlink()
         count = len(tokens)

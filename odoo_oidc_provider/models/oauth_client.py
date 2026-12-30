@@ -92,10 +92,22 @@ class OAuthClient(models.Model):
         "group_id",
         string="Allowed Groups",
     )
+    keep_tokens_on_logout = fields.Boolean(
+        string="Stay Connected After Sign-Out",
+        default=False,
+        help="Tokens of this application survive when the user signs out of the browser session they were issued "
+        "from. For applications that work in the background, such as an AI assistant. Deactivating the user, a new "
+        "password and the refresh token lifetime still end the connection.",
+    )
 
     _sql_constraints = [
         ("client_id_unique", "unique(client_id)", "Client ID must be unique."),
     ]
+
+    def _resource_audience(self):
+        """The API this client's access tokens are for, as compared with ``resource``."""
+        self.ensure_one()
+        return (self.access_token_audience or "").strip().rstrip("/")
 
     def _signs_access_tokens(self):
         """Whether this client gets JWT access tokens instead of opaque ones."""
