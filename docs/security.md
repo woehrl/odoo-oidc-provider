@@ -234,6 +234,16 @@ and userinfo behave the same. An API that verifies the JWT on its own does not s
 revocation before the token expires (at most one hour); where that matters, call the
 introspection endpoint.
 
+## Tokens for one API only (`resource`)
+
+A client with an *Access Token Audience* gets tokens for that API and no other. If a
+request to `/oauth/authorize` or `/oauth/token` carries the `resource` parameter
+(RFC 8707), every value must be that audience (a trailing slash is ignored); otherwise
+the answer is `invalid_target` and no code or refresh token is used up. A client
+without an audience ignores the parameter, as before 19.0.1.9.0. The audience is
+compared, not stored per token: an API that takes opaque tokens checks which client a
+token belongs to and what audience that client has.
+
 ## Logout (end_session)
 
 `post_logout_redirect_uri` is followed only if it exactly matches one of the client's
@@ -250,6 +260,14 @@ valid until they expired, a refresh token for up to 30 days). They are found by 
 sign-in time of the session, which codes and tokens carry as `auth_time`. Tokens the
 same user obtained in another browser stay valid. The `session_ended` event records
 how many tokens were removed.
+
+A client with **Stay Connected After Sign-Out** (client form → Access Tokens, off by
+default) is left out: its tokens survive the logout of the session they came from. It
+is meant for applications that work in the background, such as an AI assistant that was
+connected from a browser the user later signs out of. Its tokens still end when the
+user is deactivated, changes the password or resets two-factor authentication, when
+access to the client is withdrawn, when the client is archived or its sessions are
+revoked, and with the refresh token lifetime limit.
 
 What this does not cover:
 

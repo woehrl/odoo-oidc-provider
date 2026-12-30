@@ -55,6 +55,7 @@ An example for a single-page application is in `docs/example-spa.md`.
 | Path | Purpose |
 |------|---------|
 | `/.well-known/openid-configuration` | Discovery document (OIDC Discovery, RFC 8414) |
+| `/.well-known/oauth-authorization-server` | The same document under the name of RFC 8414, for OAuth clients that do not speak OpenID Connect |
 | `/.well-known/jwks.json` | Public signing keys |
 | `/oauth/authorize` | Authorization Code flow with PKCE, consent page |
 | `/oauth/token` | Code exchange and refresh |
@@ -78,12 +79,14 @@ An example for a single-page application is in `docs/example-spa.md`.
   the **login**, never the e-mail of the contact, which users can change
   themselves; `groups` holds external IDs (`base.group_user`), not names.
 - **Access tokens**, opaque or as JWT (RFC 9068) with an audience of their own.
+  A request that names another API in `resource` (RFC 8707) than the client's
+  audience is refused.
 - **Refresh tokens** rotated on every use, with reuse detection (RFC 9700) and
   an upper limit for one sign-in (90 days by default). Tokens end when the user
   is deactivated, the password changes or two-factor authentication is reset.
 - **Logout** to registered post-logout URIs; a confirmation page unless a
   verified `id_token_hint` names the signed-in user. The tokens issued from
-  the session that ends are revoked.
+  the session that ends are revoked, except for clients set to stay connected.
 - **Keys**: RSA key generation in the UI, rotation without downtime.
 - **Rate limiting** per endpoint, address and client; CORS per registered origin.
 - **Audit log** of codes, tokens, introspection, revocation, refusals and

@@ -2204,3 +2204,13 @@ msgstr "my-app o un UUID"
 #: model:ir.model.fields.selection,name:odoo_oidc_provider.selection__auth_oidc_authorization_code__code_challenge_method__plain
 msgid "plain"
 msgstr "plain"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__keep_tokens_on_logout
+msgid "Stay Connected After Sign-Out"
+msgstr "Seguir conectada tras cerrar sesión"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_client__keep_tokens_on_logout
+msgid "Tokens of this application survive when the user signs out of the browser session they were issued from. For applications that work in the background, such as an AI assistant. Deactivating the user, a new password and the refresh token lifetime still end the connection."
+msgstr "Los tokens de esta aplicación siguen siendo válidos cuando el usuario cierra la sesión del navegador desde la que se emitieron. Para aplicaciones que trabajan en segundo plano, como un asistente de IA. La desactivación del usuario, una contraseña nueva y la duración máxima de los tokens de actualización siguen poniendo fin a la conexión."

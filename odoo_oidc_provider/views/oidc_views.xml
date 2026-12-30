@@ -207,9 +207,9 @@
                             <group string="Access Tokens">
                                 <field name="access_token_format" widget="radio"/>
                                 <field name="access_token_audience"
-                                       invisible="access_token_format != 'jwt'"
                                        required="access_token_format == 'jwt'"
                                        placeholder="https://api.example.com"/>
+                                <field name="keep_tokens_on_logout"/>
                                 <div class="text-muted" colspan="2" invisible="access_token_format != 'jwt'">
                                     The API must check signature (JWKS), issuer, expiry, the header
                                     <code>typ: at+jwt</code> and that <code>aud</code> is its own identifier.
