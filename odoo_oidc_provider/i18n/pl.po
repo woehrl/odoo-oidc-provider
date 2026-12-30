@@ -50,11 +50,13 @@ msgstr "<i class=\"fa fa-check me-1\"/>Zezwól na dostęp"
 msgid ""
 "<i class=\"fa fa-exclamation-triangle me-1\"/>\n"
 "                                    Save the record first — a secret will be"
-" auto-generated. You can then view or regenerate it."
+" auto-generated. It is stored hashed and cannot be viewed: use Generate New"
+" Secret to get one you can copy."
 msgstr ""
 "<i class=\"fa fa-exclamation-triangle me-1\"/> Najpierw zapisz rekord — sekret"
-" zostanie wygenerowany automatycznie. Następnie możesz go wyświetlić lub"
-" wygenerować ponownie."
+" zostanie wygenerowany automatycznie. Jest przechowywany jako skrót i nie"
+" można go wyświetlić: użyj „Generuj nowy sekret”, aby otrzymać sekret, który"
+" można skopiować."
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_secret_reveal_form
@@ -773,12 +775,12 @@ msgid ""
 "Enforce the <code>S256</code> code challenge method and reject\n"
 "                            <code>plain</code> on the authorization"
 " endpoint.\n"
-"                            Always required for public clients regardless of"
-" this setting."
+"                            Applies to all clients. PKCE itself is always"
+" required."
 msgstr ""
 "Wymuszaj metodę code challenge <code>S256</code> i odrzucaj"
-" <code>plain</code> w punkcie końcowym autoryzacji. W przypadku klientów"
-" publicznych zawsze wymagane, niezależnie od tego ustawienia."
+" <code>plain</code> w punkcie końcowym autoryzacji. Dotyczy wszystkich"
+" klientów. Samo PKCE jest zawsze wymagane."
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
@@ -1393,13 +1395,13 @@ msgstr "Dostawca OpenID Connect"
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
 msgid ""
-"Optional expiry date. Expired keys are skipped during signing but still"
-" returned in JWKS so relying parties can verify previously issued tokens."
-" Leave empty for no expiry."
+"Optional expiry date. An expired key no longer signs tokens and is no longer"
+" published in the JWKS, so tokens it signed can no longer be verified. Leave"
+" empty for no expiry."
 msgstr ""
-"Opcjonalna data wygaśnięcia. Wygasłe klucze są pomijane przy podpisywaniu,"
-" ale nadal zwracane w JWKS, aby strony ufające mogły weryfikować wcześniej"
-" wydane tokeny. Pozostaw puste, jeśli klucz nie ma wygasać."
+"Opcjonalna data wygaśnięcia. Wygasły klucz nie podpisuje już tokenów i nie"
+" jest publikowany w JWKS, więc podpisanych nim tokenów nie można już"
+" zweryfikować. Pozostaw puste, jeśli klucz nie ma wygasać."
 
 #. module: odoo_oidc_provider
 #: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__pkce_require_s256

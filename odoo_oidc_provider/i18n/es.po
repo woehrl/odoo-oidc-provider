@@ -50,10 +50,12 @@ msgstr "<i class=\"fa fa-check me-1\"/>Permitir acceso"
 msgid ""
 "<i class=\"fa fa-exclamation-triangle me-1\"/>\n"
 "                                    Save the record first — a secret will be"
-" auto-generated. You can then view or regenerate it."
+" auto-generated. It is stored hashed and cannot be viewed: use Generate New"
+" Secret to get one you can copy."
 msgstr ""
 "<i class=\"fa fa-exclamation-triangle me-1\"/> Guarde el registro primero — se"
-" generará un secreto automáticamente. Luego podrá verlo o regenerarlo."
+" generará un secreto automáticamente. Se almacena con hash y no se puede"
+" ver: use «Generar nuevo secreto» para obtener uno que pueda copiar."
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_secret_reveal_form
@@ -779,12 +781,12 @@ msgid ""
 "Enforce the <code>S256</code> code challenge method and reject\n"
 "                            <code>plain</code> on the authorization"
 " endpoint.\n"
-"                            Always required for public clients regardless of"
-" this setting."
+"                            Applies to all clients. PKCE itself is always"
+" required."
 msgstr ""
 "Impone el método de code challenge <code>S256</code> y rechaza"
-" <code>plain</code> en el endpoint de autorización. Siempre es obligatorio"
-" para los clientes públicos, independientemente de este ajuste."
+" <code>plain</code> en el endpoint de autorización. Se aplica a todos los"
+" clientes. PKCE en sí es siempre obligatorio."
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
@@ -1401,14 +1403,13 @@ msgstr "Proveedor OpenID Connect"
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
 msgid ""
-"Optional expiry date. Expired keys are skipped during signing but still"
-" returned in JWKS so relying parties can verify previously issued tokens."
-" Leave empty for no expiry."
+"Optional expiry date. An expired key no longer signs tokens and is no longer"
+" published in the JWKS, so tokens it signed can no longer be verified. Leave"
+" empty for no expiry."
 msgstr ""
-"Fecha de caducidad opcional. Las claves caducadas se omiten al firmar, pero"
-" se siguen devolviendo en el JWKS para que las relying parties puedan"
-" verificar los tokens emitidos anteriormente. Déjelo vacío para que no"
-" caduque."
+"Fecha de caducidad opcional. Una clave caducada ya no firma tokens ni se"
+" publica en el JWKS, por lo que los tokens que firmó ya no se pueden"
+" verificar. Déjelo vacío para que no caduque."
 
 #. module: odoo_oidc_provider
 #: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__pkce_require_s256
