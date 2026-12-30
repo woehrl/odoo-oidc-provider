@@ -89,6 +89,11 @@ An example for a single-page application is in `docs/example-spa.md`.
 - **Audit log** of codes, tokens, introspection, revocation, refusals and
   logouts with IP address and user agent; entries are deleted after 180 days
   (configurable).
+- **Translations** of the administration and of the pages users see: Arabic,
+  Brazilian Portuguese, Chinese (simplified), Dutch, French, German, Italian,
+  Polish, Spanish and Turkish. The descriptions of the scopes on the consent
+  page are data and stay in English until an administrator changes them. The
+  translations were not reviewed by native speakers.
 
 ## What is not implemented
 
