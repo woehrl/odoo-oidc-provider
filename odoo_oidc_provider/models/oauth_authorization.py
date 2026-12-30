@@ -95,22 +95,15 @@ class OAuthKey(models.Model):
         return self.browse()
 
     def _sync_public_jwk(self):
-        """Fill in public_jwk from stored private key (HS auto, RSA if cryptography is installed)."""
+        """Fill in public_jwk from the stored RSA private key.
+
+        Only asymmetric keys: for a symmetric algorithm the "public" JWK would
+        be the secret itself, published by the JWKS endpoint.
+        """
         for key in self:
             if key.public_jwk or not key.private_key_pem:
                 continue
-            if key.alg.startswith("HS") or key.kty == "oct":
-                jwk_value = json.dumps(
-                    {
-                        "kty": "oct",
-                        "alg": key.alg,
-                        "k": _b64url_encode(key.private_key_pem.encode()),
-                        "kid": key.kid,
-                        "use": key.use,
-                    }
-                )
-                key.public_jwk = jwk_value
-            elif key.kty == "RSA":
+            if key.kty == "RSA":
                 try:
                     from cryptography.hazmat.primitives import serialization
                     from cryptography.hazmat.backends import default_backend
