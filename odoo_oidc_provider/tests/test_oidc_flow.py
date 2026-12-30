@@ -8,7 +8,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, parse_qsl, urlparse
 
 from odoo import fields, http
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
 from odoo.tools import mute_logger
 
@@ -660,6 +660,18 @@ class TestRefreshReuse(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestEventRetention(TransactionCase):
+    def test_administrators_can_read_events_only(self):
+        """The audit log is written by the module and by nobody else."""
+        admin = self.env.ref("base.user_admin")
+        event = self.env["auth_oidc.event"]._log("userinfo", "as recorded").with_user(admin)
+        self.assertEqual(event.description, "as recorded")
+        with self.assertRaises(AccessError):
+            event.write({"description": "changed"})
+        with self.assertRaises(AccessError):
+            event.unlink()
+        with self.assertRaises(AccessError):
+            event.create({"event_type": "userinfo"})
+
     def _event(self, days_ago):
         event = self.env["auth_oidc.event"]._log("userinfo", f"{days_ago} days ago")
         self.env.flush_all()
@@ -1598,6 +1610,76 @@ class TestOidcHttp(HttpCase):
         return self.url_open(
             "/oauth/userinfo", headers={"Authorization": f"Bearer {access_token}"}, allow_redirects=False
         )
+
+    def test_no_grant_is_spent_while_no_id_token_can_be_signed(self):
+        """Without a signing key the application gets server_error, and its
+        code and refresh token still work once the key is back."""
+        self.authenticate("admin", "admin")
+        code = self._authorize_and_get_code()["code"][0]
+        exchange = {
+            "grant_type": "authorization_code", "code": code,
+            "redirect_uri": "https://app.local/callback", "code_verifier": VALID_VERIFIER,
+        }
+        keys = self.env["auth_oidc.key"].search([])
+        keys.write({"active": False})
+        with mute_logger("odoo.addons.odoo_oidc_provider.controllers.main"):
+            refused = self._token_request(**exchange)
+        self.assertEqual(refused.status_code, 500)
+        self.assertEqual(refused.json(), {"error": "server_error"})
+        self.assertFalse(self.env["auth_oidc.token"].search([("client_id", "=", self.client.id)]))
+        keys.write({"active": True})
+        issued = self._token_request(**exchange)
+        self.assertEqual(issued.status_code, 200)
+        self.assertIn("id_token", issued.json())
+
+        refresh = {"grant_type": "refresh_token", "refresh_token": issued.json()["refresh_token"]}
+        keys.write({"active": False})
+        with mute_logger("odoo.addons.odoo_oidc_provider.controllers.main"):
+            refused = self._token_request(**refresh)
+        self.assertEqual(refused.status_code, 500)
+        self.assertEqual(refused.json(), {"error": "server_error"})
+        keys.write({"active": True})
+        refreshed = self._token_request(**refresh)
+        self.assertEqual(refreshed.status_code, 200)
+        self.assertIn("id_token", refreshed.json())
+
+    def test_answers_with_tokens_or_claims_are_not_cached(self):
+        issued = self._code_exchange()
+        self.assertEqual(issued.headers["Cache-Control"], "no-store")
+        self.assertEqual(issued.headers["Pragma"], "no-cache")
+        tokens = issued.json()
+        self.assertEqual(self._userinfo(tokens["access_token"]).headers["Cache-Control"], "no-store")
+        introspection = self.url_open(
+            "/oauth/introspect", data={"token": tokens["access_token"], "client_id": "http-client"},
+        )
+        self.assertEqual(introspection.headers["Cache-Control"], "no-store")
+        refused = self._token_request(grant_type="unsupported")
+        self.assertEqual(refused.headers["Cache-Control"], "no-store")
+        # The public documents may be cached.
+        for path in ("/.well-known/openid-configuration", "/.well-known/jwks.json"):
+            self.assertNotIn("no-store", self.url_open(path).headers.get("Cache-Control", ""))
+
+    def test_userinfo_gives_the_login_with_the_profile_scope_only(self):
+        admin = self.env.ref("base.user_admin")
+        tokens = self._code_exchange().json()  # openid email
+        claims = self._userinfo(tokens["access_token"]).json()
+        self.assertEqual(claims["sub"], str(admin.id))
+        self.assertNotIn("preferred_username", claims)
+        self.assertNotIn("name", claims)
+
+        profile = self.env["auth_oidc.scope"].search([("name", "=", "profile")], limit=1)
+        self.client.write({"allowed_scopes": [(4, profile.id)]})
+        self.env["auth_oidc.consent"].search([("client_id", "=", self.client.id)]).write(
+            {"scope_ids": [(4, profile.id)]}
+        )
+        code = self._authorize_and_get_code(scope="openid%20profile")["code"][0]
+        tokens = self._token_request(
+            grant_type="authorization_code", code=code,
+            redirect_uri="https://app.local/callback", code_verifier=VALID_VERIFIER,
+        ).json()
+        claims = self._userinfo(tokens["access_token"]).json()
+        self.assertEqual(claims["preferred_username"], admin.login)
+        self.assertEqual(claims["name"], admin.name)
 
     def test_disallowed_scope_returns_invalid_scope(self):
         self.authenticate("admin", "admin")
