@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2024-01-01 00:00+0000\n"
-"PO-Revision-Date: 2026-02-24 00:00+0000\n"
+"POT-Creation-Date: 2026-12-30 18:00+0000\n"
+"PO-Revision-Date: 2026-12-30 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: fr\n"
@@ -17,20 +17,565 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #. module: odoo_oidc_provider
-#: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_root
-msgid "OIDC Provider"
-msgstr "Fournisseur OIDC"
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid ""
+"/* Applied to every consent page across all clients */\n"
+".card { border-radius: 12px; }\n"
+".btn-primary { background-color: #714B67; border-color: #714B67; }"
+msgstr ""
+"/* Appliqué à toutes les pages de consentement de tous les clients */\n"
+".card { border-radius: 12px; }\n"
+".btn-primary { background-color: #714B67; border-color: #714B67; }"
 
 #. module: odoo_oidc_provider
-#: model:ir.actions.act_window,name:odoo_oidc_provider.action_auth_oidc_dashboard
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"/* Client-specific consent page styles */\n"
+".card { border-color: #0d6efd; }\n"
+".card-header { background-color: #0d6efd; }\n"
+".btn-primary { background-color: #0d6efd; border-color: #0d6efd; }"
+msgstr ""
+"/* Styles de la page de consentement propres au client */\n"
+".card { border-color: #0d6efd; }\n"
+".card-header { background-color: #0d6efd; }\n"
+".btn-primary { background-color: #0d6efd; border-color: #0d6efd; }"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.consent_page
+msgid "<i class=\"fa fa-check me-1\"/>Allow Access"
+msgstr "<i class=\"fa fa-check me-1\"/>Autoriser l'accès"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"<i class=\"fa fa-exclamation-triangle me-1\"/>\n"
+"                                    Save the record first — a secret will be"
+" auto-generated. You can then view or regenerate it."
+msgstr ""
+"<i class=\"fa fa-exclamation-triangle me-1\"/> Enregistrez d'abord la fiche —"
+" un secret sera généré automatiquement. Vous pourrez ensuite le consulter ou"
+" le régénérer."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_secret_reveal_form
+msgid ""
+"<i class=\"fa fa-exclamation-triangle me-1\"/>\n"
+"                    Copy this secret now. It is stored hashed and"
+" <strong>cannot be shown again</strong>."
+msgstr ""
+"<i class=\"fa fa-exclamation-triangle me-1\"/> Copiez ce secret maintenant. Il"
+" est stocké sous forme hachée et <strong>ne peut pas être affiché à"
+" nouveau</strong>."
+
+#. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "OIDC Dashboard"
-msgstr "Tableau de bord OIDC"
+msgid ""
+"<i class=\"fa fa-github me-1\"/>GitHub — full documentation, security guide,"
+" and scope reference"
+msgstr ""
+"<i class=\"fa fa-github me-1\"/>GitHub — documentation complète, guide de"
+" sécurité et référence des scopes"
 
 #. module: odoo_oidc_provider
-#: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_dashboard
-msgid "Dashboard"
-msgstr "Tableau de bord"
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid ""
+"<i class=\"fa fa-info-circle align-self-center\" title=\"Info\"/>\n"
+"                        <span><strong"
+" class=\"me-1\">Discovery:</strong><code>/.well-known/openid-configuration</code></span>"
+"\n"
+"                        <span><strong"
+" class=\"me-1\">JWKS:</strong><code>/.well-known/jwks.json</code></span>\n"
+"                        <span><strong"
+" class=\"me-1\">Authorize:</strong><code>/oauth/authorize</code></span>\n"
+"                        <span><strong"
+" class=\"me-1\">Token:</strong><code>/oauth/token</code></span>"
+msgstr ""
+"<i class=\"fa fa-info-circle align-self-center\" title=\"Info\"/> <span><strong"
+" class=\"me-1\">Découverte"
+" :</strong><code>/.well-known/openid-configuration</code></span>"
+" <span><strong class=\"me-1\">JWKS"
+" :</strong><code>/.well-known/jwks.json</code></span> <span><strong"
+" class=\"me-1\">Autorisation :</strong><code>/oauth/authorize</code></span>"
+" <span><strong class=\"me-1\">Token :</strong><code>/oauth/token</code></span>"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"<i class=\"fa fa-info-circle me-1\" title=\"Info\"/>\n"
+"                                <strong>Public client</strong> — no client"
+" secret is used.\n"
+"                                PKCE (<code>code_challenge</code> /"
+" <code>code_verifier</code>) is required on every authorization request.\n"
+"                                S256 is enforced when <em>PKCE S256"
+" only</em> is enabled in Settings."
+msgstr ""
+"<i class=\"fa fa-info-circle me-1\" title=\"Info\"/> <strong>Client"
+" public</strong> — aucun secret client n'est utilisé. PKCE"
+" (<code>code_challenge</code> / <code>code_verifier</code>) est requis pour"
+" chaque demande d'autorisation. S256 est imposé lorsque <em>PKCE S256"
+" uniquement</em> est activé dans les Paramètres."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
+msgid ""
+"<i class=\"fa fa-info-circle me-1\" title=\"Info\"/>\n"
+"                                <strong>RSA keypairs can be generated"
+" directly here.</strong>\n"
+"                                The <strong>Public JWK</strong> is"
+" auto-derived from the private key and exposed at\n"
+"                                <code>/.well-known/jwks.json</code> — the"
+" private key never leaves Odoo.\n"
+"                                Access to the private key is restricted to"
+" users with System access."
+msgstr ""
+"<i class=\"fa fa-info-circle me-1\" title=\"Info\"/> <strong>Les paires de clés"
+" RSA peuvent être générées directement ici.</strong> Le <strong>JWK"
+" public</strong> est dérivé automatiquement de la clé privée et exposé sur"
+" <code>/.well-known/jwks.json</code> — la clé privée ne quitte jamais Odoo."
+" L'accès à la clé privée est réservé aux utilisateurs disposant de l'accès"
+" Système."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.consent_page
+msgid "<i class=\"fa fa-lock me-2\"/>Authorization Request"
+msgstr "<i class=\"fa fa-lock me-2\"/>Demande d'autorisation"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.reauth_confirm_page
+msgid "<i class=\"fa fa-sign-in me-1\"/>Sign in again"
+msgstr "<i class=\"fa fa-sign-in me-1\"/>Se reconnecter"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.reauth_confirm_page
+msgid "<i class=\"fa fa-sign-in me-2\"/>Sign in again?"
+msgstr "<i class=\"fa fa-sign-in me-2\"/>Se reconnecter ?"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.logout_confirm_page
+msgid "<i class=\"fa fa-sign-out me-1\"/>Sign out"
+msgstr "<i class=\"fa fa-sign-out me-1\"/>Se déconnecter"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.logout_confirm_page
+msgid "<i class=\"fa fa-sign-out me-2\"/>Sign out?"
+msgstr "<i class=\"fa fa-sign-out me-2\"/>Se déconnecter ?"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.logout_confirm_page
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.reauth_confirm_page
+msgid "<i class=\"fa fa-times me-1\"/>Cancel"
+msgstr "<i class=\"fa fa-times me-1\"/>Annuler"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.consent_page
+msgid "<i class=\"fa fa-times me-1\"/>Deny"
+msgstr "<i class=\"fa fa-times me-1\"/>Refuser"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.consent_page
+msgid "<span class=\"text-muted\"> — </span>"
+msgstr "<span class=\"text-muted\"> — </span>"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid "<span class=\"text-muted\">requests per</span>"
+msgstr "<span class=\"text-muted\">requêtes par</span>"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid "<span class=\"text-muted\">s</span>"
+msgstr "<span class=\"text-muted\">s</span>"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid ""
+"<strong>Create a Signing Key</strong> —\n"
+"                                    Go to <em>Configuration → Keys</em>,"
+" click <em>New</em>, then <em>Generate RSA Keypair</em>.\n"
+"                                    RS256 with 2048-bit RSA is recommended."
+msgstr ""
+"<strong>Créer une clé de signature</strong> — Allez dans <em>Configuration →"
+" Clés</em>, cliquez sur <em>Nouveau</em>, puis sur <em>Générer une paire"
+" RSA</em>. RS256 avec RSA 2048 bits est recommandé."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid ""
+"<strong>Harden for Production</strong> —\n"
+"                                    Enable HTTPS enforcement and review rate"
+" limits in\n"
+"                                    <em>Configuration → Settings</em>."
+msgstr ""
+"<strong>Durcir pour la production</strong> — Activez l'obligation d'utiliser"
+" HTTPS et vérifiez les limites de débit dans <em>Configuration →"
+" Paramètres</em>."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid ""
+"<strong>Register a Client</strong> —\n"
+"                                    Go to <em>Configuration → Clients</em>,"
+" click <em>New</em>.\n"
+"                                    Set exact redirect URIs (one per line)"
+" and assign allowed scopes.\n"
+"                                    Use <em>Allow Public SPA</em> for"
+" SPAs/mobile apps (PKCE required, no secret)."
+msgstr ""
+"<strong>Enregistrer un client</strong> — Allez dans <em>Configuration →"
+" Clients</em>, cliquez sur <em>Nouveau</em>. Définissez des URIs de"
+" redirection exactes (une par ligne) et attribuez les scopes autorisés."
+" Utilisez <em>Autoriser une SPA publique</em> pour les SPA et applications"
+" mobiles (PKCE requis, pas de secret)."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid ""
+"<strong>Review Scopes</strong> —\n"
+"                                    Go to <em>Configuration → Scopes</em>."
+" Default scopes include\n"
+"                                    <code>openid</code>,"
+" <code>profile</code>, <code>email</code>, <code>org</code>,"
+" <code>groups</code>, and more."
+msgstr ""
+"<strong>Vérifier les scopes</strong> — Allez dans <em>Configuration →"
+" Scopes</em>. Les scopes par défaut comprennent <code>openid</code>,"
+" <code>profile</code>, <code>email</code>, <code>org</code>,"
+" <code>groups</code> et d'autres."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid ""
+"<strong>Test the Flow</strong> —\n"
+"                                    Fetch"
+" <code>/.well-known/openid-configuration</code> to confirm the discovery"
+" document,\n"
+"                                    then run an authorization code flow with"
+" your client."
+msgstr ""
+"<strong>Tester le flux</strong> — Récupérez"
+" <code>/.well-known/openid-configuration</code> pour vérifier le document de"
+" découverte, puis exécutez un flux de code d'autorisation avec votre client."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.constraint,message:odoo_oidc_provider.constraint_auth_oidc_consent_auth_oidc_consent_unique
+msgid "A consent per user/client already exists."
+msgstr "Un consentement existe déjà pour cet utilisateur et ce client."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_res_config_settings__refresh_token_max_days
+msgid ""
+"A sign-in can be kept alive through refresh tokens for at most this many"
+" days; after that the user has to sign in again."
+msgstr ""
+"Une connexion peut être prolongée par des tokens de rafraîchissement pendant"
+" ce nombre de jours au maximum ; ensuite, l'utilisateur doit se reconnecter."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.logout_confirm_page
+msgid "A sign-out of your current session was requested."
+msgstr "Une déconnexion de votre session actuelle a été demandée."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields.selection,name:odoo_oidc_provider.selection__auth_oidc_token__token_type__access
+msgid "Access Token"
+msgstr "Token d'accès"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__access_token_audience
+msgid "Access Token Audience"
+msgstr "Audience du token d'accès"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__access_token_format
+msgid "Access Token Format"
+msgstr "Format du token d'accès"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "Access Tokens"
+msgstr "Tokens d'accès"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__active
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_key__active
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_scope__active
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid "Active"
+msgstr "Actif"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_key__alg
+msgid "Alg"
+msgstr "Alg"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_tree
+msgid "Algorithm"
+msgstr "Algorithme"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields.selection,name:odoo_oidc_provider.selection__auth_oidc_client__access_mode__all
+msgid "All users, including portal"
+msgstr "Tous les utilisateurs, y compris ceux du portail"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__allow_public_spa
+msgid "Allow Public SPA"
+msgstr "Autoriser une SPA publique"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid "Allow all scopes when unset"
+msgstr "Autoriser tous les scopes si non défini"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__allow_all_scopes_when_unset
+msgid "Allow all scopes when unset (not recommended)"
+msgstr "Autoriser tous les scopes si non défini (déconseillé)"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_client__allow_public_spa
+msgid "Allow public single-page apps without a client secret (PKCE required)."
+msgstr ""
+"Autoriser les applications monopages (SPA) publiques sans secret client"
+" (PKCE requis)."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__access_group_ids
+msgid "Allowed Groups"
+msgstr "Groupes autorisés"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__allowed_scopes
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "Allowed Scopes"
+msgstr "Scopes autorisés"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__amr
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__amr
+msgid "Amr"
+msgstr "Amr"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "Application Name"
+msgstr "Nom de l'application"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.actions.act_window,help:odoo_oidc_provider.action_auth_oidc_keys
+msgid ""
+"At least one active RSA signing key is required before any ID Tokens can be"
+" issued.\n"
+"               Use <em>Generate RSA Keypair</em> in the key form to create"
+" one."
+msgstr ""
+"Au moins une clé de signature RSA active est requise avant qu'un ID Token"
+" puisse être émis. Utilisez <em>Générer une paire RSA</em> dans le"
+" formulaire de clé pour en créer une."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid "Audit Event Retention"
+msgstr "Conservation des événements d'audit"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid "Audit Events"
+msgstr "Événements d'audit"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid ""
+"Audit events older than this are deleted once a day.\n"
+"                            <code>0</code> keeps them for good."
+msgstr ""
+"Les événements d'audit plus anciens que cette durée sont supprimés une fois"
+" par jour. <code>0</code> les conserve indéfiniment."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_res_config_settings__event_retention_days
+msgid "Audit events older than this are deleted. 0 keeps them for good."
+msgstr ""
+"Les événements d'audit plus anciens que cette durée sont supprimés. 0 les"
+" conserve indéfiniment."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__auth_code_id
+msgid "Auth Code"
+msgstr "Code d'autorisation"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__auth_time
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__auth_time
+msgid "Auth Time"
+msgstr "Heure d'authentification"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
+msgid "Authorization Codes"
+msgstr "Codes d'autorisation"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.constraint,message:odoo_oidc_provider.constraint_auth_oidc_authorization_code_auth_oidc_code_unique
+msgid "Authorization code must be unique."
+msgstr "Le code d'autorisation doit être unique."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_token__auth_code_id
+msgid ""
+"Authorization code this token was issued from; used to revoke tokens when a"
+" code replay is detected (RFC 6749 §4.1.2)."
+msgstr ""
+"Code d'autorisation à partir duquel ce token a été émis ; sert à révoquer"
+" les tokens lorsqu'une réutilisation du code est détectée (RFC 6749 §4.1.2)."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid "Authorize endpoint"
+msgstr "Point de terminaison d'autorisation"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__rate_limit_authorize_limit
+msgid "Authorize limit"
+msgstr "Limite autorisation"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__rate_limit_authorize_window
+msgid "Authorize window (sec)"
+msgstr "Fenêtre autorisation (s)"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__auto_consent
+msgid "Auto-Consent"
+msgstr "Consentement automatique"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"Auto-generated on save and stored hashed; the raw value is shown once by"
+" 'Generate New Secret'. Used to authenticate this client on the token,"
+" introspect, and revoke endpoints. Only visible to users with System access."
+msgstr ""
+"Généré automatiquement à l'enregistrement et stocké sous forme hachée ; la"
+" valeur en clair est affichée une seule fois par « Générer un nouveau secret"
+" ». Sert à authentifier ce client aux points de terminaison token,"
+" d'introspection et de révocation. Visible uniquement par les utilisateurs"
+" disposant de l'accès Système."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid ""
+"CSS injected into the consent page for all clients.\n"
+"                            Per-client CSS (set on each client record) is"
+" appended after this."
+msgstr ""
+"CSS injecté dans la page de consentement pour tous les clients. Le CSS"
+" propre à chaque client (défini sur la fiche du client) est ajouté après"
+" celui-ci."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__client_id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__client_id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_consent__client_id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_event__client_id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_secret_reveal__client_id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__client_id
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_tree
+msgid "Client"
+msgstr "Client"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "Client Authentication"
+msgstr "Authentification du client"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_dashboard__client_count
+msgid "Client Count"
+msgstr "Nombre de clients"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.constraint,message:odoo_oidc_provider.constraint_auth_oidc_client_client_id_unique
+msgid "Client ID must be unique."
+msgstr "L'ID client doit être unique."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.consent_page
+msgid "Client ID:"
+msgstr "ID client :"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__client_secret
+msgid "Client Secret"
+msgstr "Secret client"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "Client Type"
+msgstr "Type de client"
+
+#. module: odoo_oidc_provider
+#: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_clients
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid "Clients"
+msgstr "Clients"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid "Close"
+msgstr "Fermer"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__code
+msgid "Code"
+msgstr "Code"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__code_challenge
+msgid "Code Challenge"
+msgstr "Code challenge"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__code_challenge_method
+msgid "Code Challenge Method"
+msgstr "Méthode de code challenge"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid "Code Cleanup"
+msgstr "Nettoyage des codes"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_tree
+msgid "Confidential"
+msgstr "Confidentiel"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"Confidential clients authenticate with a client secret (server-side web"
+" apps, backend services). Public clients have no secret (SPAs, native/mobile"
+" apps). PKCE is required for both."
+msgstr ""
+"Les clients confidentiels s'authentifient avec un secret client"
+" (applications web côté serveur, services backend). Les clients publics"
+" n'ont pas de secret (SPA, applications natives/mobiles). PKCE est requis"
+" pour les deux."
+
+#. module: odoo_oidc_provider
+#. odoo-python
+#: code:addons/odoo_oidc_provider/models/oauth_client.py:0
+msgid "Confidential clients must have a client secret."
+msgstr "Les clients confidentiels doivent avoir un secret client."
+
+#. module: odoo_oidc_provider
+#: model:ir.model,name:odoo_oidc_provider.model_res_config_settings
+msgid "Config Settings"
+msgstr "Paramètres de configuration"
 
 #. module: odoo_oidc_provider
 #: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_config
@@ -38,29 +583,234 @@ msgid "Configuration"
 msgstr "Configuration"
 
 #. module: odoo_oidc_provider
-#: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_settings
-msgid "Settings"
-msgstr "Paramètres"
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
+msgid "Consent Denied"
+msgstr "Consentement refusé"
 
 #. module: odoo_oidc_provider
-#: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_security
-msgid "Security"
-msgstr "Sécurité"
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "Consent Page"
+msgstr "Page de consentement"
 
 #. module: odoo_oidc_provider
-#: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_clients
-msgid "Clients"
-msgstr "Clients"
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__consent_css
+msgid "Consent Page CSS"
+msgstr "CSS de la page de consentement"
 
 #. module: odoo_oidc_provider
-#: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_keys
-msgid "Keys"
-msgstr "Clés"
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__consent_css
+msgid "Consent Page CSS (global)"
+msgstr "CSS de la page de consentement (global)"
 
 #. module: odoo_oidc_provider
-#: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_scopes
-msgid "Scopes"
-msgstr "Scopes"
+#: model:ir.model,name:odoo_oidc_provider.model_res_partner
+msgid "Contact"
+msgstr "Contact"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
+msgid "Context"
+msgstr "Contexte"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_rate_limit__count
+msgid "Count"
+msgstr "Nombre"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.actions.act_window,help:odoo_oidc_provider.action_auth_oidc_keys
+msgid "Create a signing key"
+msgstr "Créez une clé de signature"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__create_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__create_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_consent__create_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_dashboard__create_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_event__create_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_key__create_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_rate_limit__create_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_scope__create_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_secret_reveal__create_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__create_uid
+msgid "Created by"
+msgstr "Créé par"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__create_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__create_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_consent__create_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_dashboard__create_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_event__create_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_key__create_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_rate_limit__create_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_scope__create_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_secret_reveal__create_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__create_date
+msgid "Created on"
+msgstr "Créé le"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_dashboard__cron_codes_active
+msgid "Cron Codes Active"
+msgstr "Cron des codes actif"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_dashboard__cron_codes_next
+msgid "Cron Codes Next"
+msgstr "Prochaine exécution du cron des codes"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_dashboard__cron_tokens_active
+msgid "Cron Tokens Active"
+msgstr "Cron des tokens actif"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_dashboard__cron_tokens_next
+msgid "Cron Tokens Next"
+msgstr "Prochaine exécution du cron des tokens"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"Custom CSS injected into the consent page <strong>for this client"
+" only</strong>,\n"
+"                                    appended after the global consent CSS"
+" configured in Settings.\n"
+"                                    Use this to apply client-specific"
+" branding or layout adjustments."
+msgstr ""
+"CSS personnalisé injecté dans la page de consentement <strong>pour ce client"
+" uniquement</strong>, ajouté après le CSS de consentement global configuré"
+" dans les Paramètres. Utilisez-le pour appliquer une charte graphique ou des"
+" ajustements de mise en page propres au client."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_client__consent_css
+msgid "Custom CSS injected into the consent page for this client."
+msgstr "CSS personnalisé injecté dans la page de consentement pour ce client."
+
+#. module: odoo_oidc_provider
+#: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_dashboard
+msgid "Dashboard"
+msgstr "Tableau de bord"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
+msgid "Date"
+msgstr "Date"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_event__description
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_scope__description
+msgid "Description"
+msgstr "Description"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
+msgid "Details"
+msgstr "Détails"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__display_name
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__display_name
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_consent__display_name
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_dashboard__display_name
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_event__display_name
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_key__display_name
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_rate_limit__display_name
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_scope__display_name
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_secret_reveal__display_name
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__display_name
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_partner__display_name
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_users__display_name
+msgid "Display Name"
+msgstr "Nom d'affichage"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_dashboard__docs_url
+msgid "Docs Url"
+msgstr "URL de la documentation"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_secret_reveal_form
+msgid "Done"
+msgstr "Terminé"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_res_partner__oidc_signup_email
+#: model:ir.model.fields,help:odoo_oidc_provider.field_res_users__oidc_signup_email
+msgid ""
+"E-mail address the pending invitation or password-reset link was sent to."
+" Redeeming the link proves control of this mailbox."
+msgstr ""
+"Adresse e-mail à laquelle le lien d'invitation ou de réinitialisation du mot"
+" de passe en attente a été envoyé. L'utilisation du lien prouve le contrôle"
+" de cette boîte aux lettres."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.actions.act_window,help:odoo_oidc_provider.action_auth_oidc_clients
+msgid ""
+"Each application that uses Odoo for authentication needs a client record.\n"
+"               Set exact redirect URIs and assign the scopes the application"
+" is allowed to request."
+msgstr ""
+"Chaque application utilisant Odoo pour l'authentification nécessite un"
+" enregistrement client. Définissez des URIs de redirection exactes et"
+" attribuez les scopes que l'application est autorisée à demander."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"Enable for single-page applications or native/mobile apps that cannot"
+" securely store a client secret. PKCE is always required for these clients."
+msgstr ""
+"À activer pour les applications monopages (SPA) ou les applications"
+" natives/mobiles qui ne peuvent pas stocker un secret client de manière"
+" sécurisée. PKCE est toujours requis pour ces clients."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid ""
+"Enforce the <code>S256</code> code challenge method and reject\n"
+"                            <code>plain</code> on the authorization"
+" endpoint.\n"
+"                            Always required for public clients regardless of"
+" this setting."
+msgstr ""
+"Imposer la méthode de code challenge <code>S256</code> et rejeter"
+" <code>plain</code> au point de terminaison d'autorisation. Toujours requis"
+" pour les clients publics, indépendamment de ce paramètre."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"Enter one URI per line. Validation is an <strong>exact string match</strong>"
+" — no wildcards, no path prefixes.\n"
+"                                    Always use HTTPS URIs in production."
+msgstr ""
+"Entrez une URI par ligne. La validation est une <strong>correspondance"
+" exacte de la chaîne</strong> — pas de jokers, pas de préfixes de chemin."
+" Utilisez toujours des URIs HTTPS en production."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_tree
+msgid "Event"
+msgstr "Événement"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_dashboard__event_count
+msgid "Event Count"
+msgstr "Nombre d'événements"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_event__event_type
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
+msgid "Event Type"
+msgstr "Type d'événement"
 
 #. module: odoo_oidc_provider
 #: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_events
@@ -68,14 +818,462 @@ msgid "Events"
 msgstr "Événements"
 
 #. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_tree
+msgid "Expires"
+msgstr "Expiration"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__expires_at
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_key__expires_at
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__expires_at
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
+msgid "Expires At"
+msgstr "Expire le"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_res_config_settings__pkce_require_s256
+msgid "Forbid PKCE 'plain'; enforce S256 challenges."
+msgstr "Interdire « plain » pour PKCE ; imposer des challenges S256."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "Generate New Secret"
+msgstr "Générer un nouveau secret"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
+msgid "Generate RSA Keypair (2048-bit)"
+msgstr "Générer une paire RSA (2048 bits)"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
+msgid ""
+"Generates a new RSA 2048-bit key pair. The private key is stored in Odoo"
+" (System access only). The public JWK is immediately derived and will appear"
+" in the JWKS endpoint."
+msgstr ""
+"Génère une nouvelle paire de clés RSA de 2048 bits. La clé privée est"
+" stockée dans Odoo (accès Système uniquement). Le JWK public est"
+" immédiatement dérivé et apparaîtra au point de terminaison JWKS."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"Generates a new cryptographically random secret and displays it once. The"
+" old secret is immediately invalidated."
+msgstr ""
+"Génère un nouveau secret cryptographiquement aléatoire et l'affiche une"
+" seule fois. L'ancien secret est immédiatement invalidé."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid "GitHub Docs"
+msgstr "GitHub Docs"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_res_config_settings__consent_css
+msgid "Global CSS injected into all consent pages."
+msgstr "CSS global injecté dans toutes les pages de consentement."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid "Global Consent Page CSS"
+msgstr "CSS global pour la page de consentement"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__grant_id
+msgid "Grant"
+msgstr "Grant"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__grant_started_at
+msgid "Grant Started At"
+msgstr "Début du grant"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_consent__granted
+msgid "Granted"
+msgstr "Accordé"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_consent__granted_at
+msgid "Granted At"
+msgstr "Accordé le"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
+msgid "Group By"
+msgstr "Regrouper par"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_scope_form
+msgid "Human-readable description shown to users on the consent page."
+msgstr ""
+"Description compréhensible présentée aux utilisateurs sur la page de"
+" consentement."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_consent__id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_dashboard__id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_event__id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_key__id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_rate_limit__id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_scope__id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_secret_reveal__id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_partner__id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_users__id
+msgid "ID"
+msgstr "ID"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_tree
+msgid "IP Address"
+msgstr "Adresse IP"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_client__access_token_audience
+msgid ""
+"Identifier of the API (resource server) that accepts this client's access"
+" tokens, e.g. https://api.example.com. It becomes the aud claim of JWT"
+" access tokens; the API must reject tokens issued for any other audience."
+msgstr ""
+"Identifiant de l'API (serveur de ressources) qui accepte les tokens d'accès"
+" de ce client, p. ex. https://api.example.com. Il devient le claim aud des"
+" tokens d'accès JWT ; l'API doit rejeter les tokens émis pour toute autre"
+" audience."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "Identity"
+msgstr "Identité"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_res_config_settings__allow_all_scopes_when_unset
+msgid ""
+"If enabled, clients with no allowed scopes configured get all requested"
+" scopes."
+msgstr ""
+"Si cette option est activée, les clients sans scopes autorisés configurés"
+" obtiennent tous les scopes demandés."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"Inactive clients are rejected at all endpoints. Use this to temporarily"
+" disable a client without deleting it."
+msgstr ""
+"Les clients inactifs sont rejetés à tous les points de terminaison. Permet"
+" de désactiver temporairement un client sans le supprimer."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_scope_form
+msgid ""
+"Inactive scopes cannot be assigned to clients and are excluded from scope"
+" filtering."
+msgstr ""
+"Les scopes inactifs ne peuvent pas être attribués aux clients et sont exclus"
+" du filtrage des scopes."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields.selection,name:odoo_oidc_provider.selection__auth_oidc_client__access_mode__internal
+msgid "Internal users"
+msgstr "Utilisateurs internes"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid "Introspect endpoint"
+msgstr "Point de terminaison d'introspection"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__rate_limit_introspect_limit
+msgid "Introspect limit"
+msgstr "Limite introspection"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__rate_limit_introspect_window
+msgid "Introspect window (sec)"
+msgstr "Fenêtre introspection (s)"
+
+#. module: odoo_oidc_provider
+#. odoo-python
+#: code:addons/odoo_oidc_provider/models/settings.py:0
+msgid "Invalid Issuer URL: %s"
+msgstr "URL de l'issuer non valide : %s"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_event__ip_address
+msgid "Ip Address"
+msgstr "Adresse IP"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__is_confidential
+msgid "Is Confidential"
+msgstr "Est confidentiel"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__issuer
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid "Issuer URL"
+msgstr "URL de l'issuer"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_key__public_jwk
+msgid ""
+"JSON representation of the public JWK that will be exposed at the JWKS"
+" endpoint."
+msgstr ""
+"Représentation JSON du JWK public qui sera exposé au point de terminaison"
+" JWKS."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields.selection,name:odoo_oidc_provider.selection__auth_oidc_client__access_token_format__jwt
+msgid "JWT (RFC 9068)"
+msgstr "JWT (RFC 9068)"
+
+#. module: odoo_oidc_provider
+#. odoo-python
+#: code:addons/odoo_oidc_provider/models/oauth_client.py:0
+msgid ""
+"JWT access tokens need an audience: the identifier of the API they are for."
+msgstr ""
+"Les tokens d'accès JWT ont besoin d'une audience : l'identifiant de l'API à"
+" laquelle ils sont destinés."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__event_retention_days
+msgid "Keep audit events (days)"
+msgstr "Conserver les événements d'audit (jours)"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_rate_limit__key
+msgid "Key"
+msgstr "Clé"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_dashboard__key_count
+msgid "Key Count"
+msgstr "Nombre de clés"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_tree
+msgid "Key ID"
+msgstr "ID de la clé"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.constraint,message:odoo_oidc_provider.constraint_auth_oidc_key_auth_oidc_kid_unique
+msgid "Key ID must be unique."
+msgstr "L'ID de la clé doit être unique."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
+msgid "Key Material"
+msgstr "Matériau de la clé"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
+msgid "Key Metadata"
+msgstr "Métadonnées de la clé"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_tree
+msgid "Key Type"
+msgstr "Type de clé"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_key__kid
+msgid "Key identifier published in JWKS"
+msgstr "Identifiant de la clé publié dans le JWKS"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
+msgid "Key name (e.g. RSA-2024-01)"
+msgstr "Nom de la clé (p. ex. RSA-2024-01)"
+
+#. module: odoo_oidc_provider
+#: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_keys
+msgid "Keys"
+msgstr "Clés"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_key__kid
+msgid "Kid"
+msgstr "Kid"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_key__kty
+msgid "Kty"
+msgstr "Kty"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__write_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__write_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_consent__write_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_dashboard__write_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_event__write_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_key__write_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_rate_limit__write_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_scope__write_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_secret_reveal__write_uid
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__write_uid
+msgid "Last Updated by"
+msgstr "Mis à jour par"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__write_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__write_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_consent__write_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_dashboard__write_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_event__write_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_key__write_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_rate_limit__write_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_scope__write_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_secret_reveal__write_date
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__write_date
+msgid "Last Updated on"
+msgstr "Mis à jour le"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
+msgid "Lifecycle"
+msgstr "Cycle de vie"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_res_users__oidc_verified_email
+msgid ""
+"Mailbox the user proved control of by redeeming an invitation or"
+" password-reset link. The email_verified claim is true while it equals the"
+" login."
+msgstr ""
+"Boîte aux lettres dont l'utilisateur a prouvé le contrôle en utilisant un"
+" lien d'invitation ou de réinitialisation du mot de passe. Le claim"
+" email_verified est vrai tant qu'elle est identique à l'identifiant de"
+" connexion."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_client__is_confidential
+msgid "Marks whether client secrets are expected and validated."
+msgstr "Indique si des secrets client sont attendus et validés."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields.selection,name:odoo_oidc_provider.selection__auth_oidc_client__access_mode__groups
+msgid "Members of selected groups"
+msgstr "Membres des groupes sélectionnés"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__name
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_key__name
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_scope__name
+msgid "Name"
+msgstr "Nom"
+
+#. module: odoo_oidc_provider
+#. odoo-python
+#: code:addons/odoo_oidc_provider/models/oauth_client.py:0
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_secret_reveal_form
+msgid "New Client Secret"
+msgstr "Nouveau secret client"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid "Next Run"
+msgstr "Prochaine exécution"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.actions.act_window,help:odoo_oidc_provider.action_auth_oidc_events
+msgid "No events recorded yet"
+msgstr "Aucun événement enregistré"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.consent_page
+msgid "No specific permissions requested."
+msgstr "Aucune autorisation spécifique demandée."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__nonce
+msgid "Nonce"
+msgstr "Nonce"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
+msgid "OIDC Audit Event"
+msgstr "Événement d'audit OIDC"
+
+#. module: odoo_oidc_provider
+#: model:ir.actions.act_window,name:odoo_oidc_provider.action_auth_oidc_events
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_tree
+msgid "OIDC Audit Events"
+msgstr "Événements d'audit OIDC"
+
+#. module: odoo_oidc_provider
+#: model:ir.model,name:odoo_oidc_provider.model_auth_oidc_authorization_code
+msgid "OIDC Authorization Code"
+msgstr "Code d'autorisation OIDC"
+
+#. module: odoo_oidc_provider
+#: model:ir.actions.server,name:odoo_oidc_provider.ir_cron_oidc_cleanup_codes_ir_actions_server
+msgid "OIDC Cleanup Authorization Codes"
+msgstr "OIDC : nettoyage des codes d'autorisation"
+
+#. module: odoo_oidc_provider
+#: model:ir.actions.server,name:odoo_oidc_provider.ir_cron_oidc_cleanup_tokens_ir_actions_server
+msgid "OIDC Cleanup Tokens"
+msgstr "OIDC : nettoyage des tokens"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "OIDC Client"
+msgstr "Client OIDC"
+
+#. module: odoo_oidc_provider
 #: model:ir.actions.act_window,name:odoo_oidc_provider.action_auth_oidc_clients
 msgid "OIDC Clients"
 msgstr "Clients OIDC"
 
 #. module: odoo_oidc_provider
-#: model:ir.actions.act_window,name:odoo_oidc_provider.action_auth_oidc_keys
-msgid "OIDC Signing Keys"
-msgstr "Clés de signature OIDC"
+#: model:ir.actions.act_window,name:odoo_oidc_provider.action_auth_oidc_dashboard
+#: model:ir.model,name:odoo_oidc_provider.model_auth_oidc_dashboard
+msgid "OIDC Dashboard"
+msgstr "Tableau de bord OIDC"
+
+#. module: odoo_oidc_provider
+#: model:ir.model,name:odoo_oidc_provider.model_auth_oidc_event
+msgid "OIDC Event Log"
+msgstr "Journal des événements OIDC"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
+msgid "OIDC Events"
+msgstr "Événements OIDC"
+
+#. module: odoo_oidc_provider
+#: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_root
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid "OIDC Provider"
+msgstr "Fournisseur OIDC"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid "OIDC Provider Dashboard"
+msgstr "Tableau de bord du fournisseur OIDC"
+
+#. module: odoo_oidc_provider
+#: model:ir.model,name:odoo_oidc_provider.model_auth_oidc_rate_limit
+msgid "OIDC Rate Limit Bucket"
+msgstr "Compteur de limite de débit OIDC"
+
+#. module: odoo_oidc_provider
+#: model:ir.model,name:odoo_oidc_provider.model_auth_oidc_scope
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_scope_form
+msgid "OIDC Scope"
+msgstr "Scope OIDC"
 
 #. module: odoo_oidc_provider
 #: model:ir.actions.act_window,name:odoo_oidc_provider.action_auth_oidc_scopes
@@ -88,209 +1286,154 @@ msgid "OIDC Settings"
 msgstr "Paramètres OIDC"
 
 #. module: odoo_oidc_provider
-#: model:ir.actions.act_window,name:odoo_oidc_provider.action_auth_oidc_events
-msgid "OIDC Audit Events"
-msgstr "Événements d'audit OIDC"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Clients"
-msgstr "Clients"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Signing Keys"
-msgstr "Clés de signature"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Scopes"
-msgstr "Scopes"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Audit Events"
-msgstr "Événements d'audit"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "GitHub Docs"
-msgstr "GitHub Docs"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Refresh"
-msgstr "Actualiser"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Scheduler Status"
-msgstr "État du planificateur"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Token Cleanup"
-msgstr "Nettoyage des tokens"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Active"
-msgstr "Actif"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Next Run"
-msgstr "Prochaine exécution"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Code Cleanup"
-msgstr "Nettoyage des codes"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Quick Setup Guide"
-msgstr "Guide de démarrage rapide"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Close"
-msgstr "Fermer"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Create a Signing Key"
-msgstr "Créer une clé de signature"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Review Scopes"
-msgstr "Vérifier les scopes"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Register a Client"
-msgstr "Enregistrer un client"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Test the Flow"
-msgstr "Tester le flux"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "Harden for Production"
-msgstr "Durcir pour la production"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
-msgid "GitHub — full documentation, security guide, and scope reference"
-msgstr "GitHub — documentation complète, guide de sécurité et référence des scopes"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
-msgid "OIDC Client"
-msgstr "Client OIDC"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
-msgid "Revoke All Sessions"
-msgstr "Révoquer toutes les sessions"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
-msgid "Revoke all tokens, authorization codes, and consents for this client? All active sessions will be terminated immediately."
-msgstr "Révoquer tous les tokens, codes d'autorisation et consentements pour ce client ? Toutes les sessions actives seront immédiatement terminées."
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
-msgid "Show Secret"
-msgstr "Afficher le secret"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
-msgid "Application Name"
-msgstr "Nom de l'application"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
-msgid "Identity"
-msgstr "Identité"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
-msgid "Client Type"
-msgstr "Type de client"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
-msgid "Client Authentication"
-msgstr "Authentification du client"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
-msgid "Save the record first — a secret will be auto-generated. You can then view or regenerate it."
-msgstr "Enregistrez d'abord la fiche — un secret sera généré automatiquement. Vous pourrez ensuite le consulter ou le régénérer."
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
-msgid "Generate New Secret"
-msgstr "Générer un nouveau secret"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
-msgid "Public client"
-msgstr "Client public"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
-msgid "Redirect URIs"
-msgstr "URIs de redirection"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
-msgid "Enter one URI per line. Validation is an exact string match — no wildcards, no path prefixes. Always use HTTPS URIs in production."
-msgstr "Entrez une URI par ligne. La validation est une correspondance exacte — pas de jokers, pas de préfixes de chemin. Utilisez toujours des URI HTTPS en production."
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
-msgid "Allowed Scopes"
-msgstr "Scopes autorisés"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
-msgid "Scopes this client may request. Requests for scopes not listed here are silently filtered out. If empty, all scope requests are denied (unless Allow all scopes when unset is enabled in Settings — not recommended)."
-msgstr "Scopes que ce client peut demander. Les demandes de scopes non listés ici sont silencieusement filtrées. Si vide, toutes les demandes de scope sont refusées (sauf si Autoriser tous les scopes si non défini est activé dans les paramètres — déconseillé)."
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
-msgid "Consent Page"
-msgstr "Page de consentement"
-
-#. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
 msgid "OIDC Signing Key"
 msgstr "Clé de signature OIDC"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
-msgid "Key Metadata"
-msgstr "Métadonnées de la clé"
+#: model:ir.actions.act_window,name:odoo_oidc_provider.action_auth_oidc_keys
+msgid "OIDC Signing Keys"
+msgstr "Clés de signature OIDC"
+
+#. module: odoo_oidc_provider
+#: model:ir.model,name:odoo_oidc_provider.model_auth_oidc_key
+msgid "OIDC Signing/Verification Key"
+msgstr "Clé de signature/vérification OIDC"
+
+#. module: odoo_oidc_provider
+#: model:ir.model,name:odoo_oidc_provider.model_auth_oidc_token
+msgid "OIDC Token"
+msgstr "Token OIDC"
+
+#. module: odoo_oidc_provider
+#: model:ir.model,name:odoo_oidc_provider.model_auth_oidc_consent
+msgid "OIDC User Consent"
+msgstr "Consentement utilisateur OIDC"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.actions.act_window,help:odoo_oidc_provider.action_auth_oidc_events
+msgid ""
+"OIDC operations (token issuance, revocation, consent decisions, etc.)\n"
+"               are recorded here with timestamp, client, user, and IP"
+" address."
+msgstr ""
+"Les opérations OIDC (émission de tokens, révocation, décisions de"
+" consentement, etc.) sont enregistrées ici avec l'horodatage, le client,"
+" l'utilisateur et l'adresse IP."
+
+#. module: odoo_oidc_provider
+#: model:ir.model,name:odoo_oidc_provider.model_auth_oidc_client
+msgid "OIDC/OAuth2 Client"
+msgstr "Client OIDC/OAuth2"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_partner__oidc_signup_email
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_users__oidc_signup_email
+msgid "OIDC: Address of Pending Link"
+msgstr "OIDC : adresse du lien en attente"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_users__oidc_verified_email
+msgid "OIDC: Verified E-mail"
+msgstr "OIDC : e-mail vérifié"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_client__post_logout_redirect_uris
+msgid ""
+"One URI per line (exact match). Only these targets are allowed for"
+" post_logout_redirect_uri at the end_session endpoint."
+msgstr ""
+"Une URI par ligne (correspondance exacte). Seules ces cibles sont autorisées"
+" pour post_logout_redirect_uri au point de terminaison end_session."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_client__redirect_uris
+msgid "One redirect URI per line (exact match)."
+msgstr "Une URI de redirection par ligne (correspondance exacte)."
+
+#. module: odoo_oidc_provider
+#: model:ir.model,name:odoo_oidc_provider.model_auth_oidc_secret_reveal
+msgid "One-time display of a generated client secret"
+msgstr "Affichage unique d'un secret client généré"
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
-msgid "Lifecycle"
-msgstr "Cycle de vie"
+msgid ""
+"Only active keys are used for signing new tokens and are included in the"
+" JWKS endpoint response. Inactive keys are excluded from JWKS and cannot"
+" sign. For zero-downtime rotation: add a new key, then deactivate the old"
+" one after existing tokens expire."
+msgstr ""
+"Seules les clés actives sont utilisées pour signer les nouveaux tokens et"
+" sont incluses dans la réponse du point de terminaison JWKS. Les clés"
+" inactives sont exclues du JWKS et ne peuvent pas signer. Pour une rotation"
+" sans interruption : ajoutez une nouvelle clé, puis désactivez l'ancienne"
+" une fois les tokens existants expirés."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields.selection,name:odoo_oidc_provider.selection__auth_oidc_client__access_token_format__opaque
+msgid "Opaque (random string)"
+msgstr "Opaque (chaîne aléatoire)"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_authorization_code__nonce
+msgid "Opaque client-provided nonce for ID Token."
+msgstr "Nonce opaque fourni par le client pour l'ID Token."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_client__access_token_format
+msgid ""
+"Opaque tokens can only be checked by asking Odoo (userinfo, introspection)."
+" A JWT access token is signed like an ID token, so an API can verify it on"
+" its own; it is meant for the API named as its audience."
+msgstr ""
+"Les tokens opaques ne peuvent être vérifiés qu'en interrogeant Odoo"
+" (userinfo, introspection). Un token d'accès JWT est signé comme un ID"
+" Token, une API peut donc le vérifier elle-même ; il est destiné à l'API"
+" désignée comme son audience."
+
+#. module: odoo_oidc_provider
+#: model:ir.module.module,shortdesc:base.module_odoo_oidc_provider
+msgid "OpenID Connect Provider"
+msgstr "Fournisseur OpenID Connect"
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
-msgid "Key Material"
-msgstr "Matériau de la clé"
+msgid ""
+"Optional expiry date. Expired keys are skipped during signing but still"
+" returned in JWKS so relying parties can verify previously issued tokens."
+" Leave empty for no expiry."
+msgstr ""
+"Date d'expiration facultative. Les clés expirées ne sont plus utilisées pour"
+" signer, mais restent renvoyées dans le JWKS afin que les relying parties"
+" puissent vérifier les tokens émis précédemment. Laissez vide pour ne pas"
+" définir d'expiration."
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
-msgid "RSA keypairs can be generated directly here."
-msgstr "Les paires de clés RSA peuvent être générées directement ici."
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__pkce_require_s256
+msgid "PKCE S256 only"
+msgstr "PKCE S256 uniquement"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid ""
+"Per-IP (and optionally per-client) request limits for each endpoint.\n"
+"                            Format: <strong>max requests</strong> per"
+" <strong>window (seconds)</strong>.\n"
+"                            Returns HTTP 429 when exceeded. Use a reverse"
+" proxy or WAF for additional protection."
+msgstr ""
+"Limites de requêtes par IP (et éventuellement par client) pour chaque point"
+" de terminaison. Format : <strong>nombre max. de requêtes</strong> par"
+" <strong>fenêtre (secondes)</strong>. Renvoie HTTP 429 en cas de"
+" dépassement. Utilisez un reverse proxy ou un WAF pour une protection"
+" supplémentaire."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__post_logout_redirect_uris
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "Post-Logout Redirect URIs"
+msgstr "URIs de redirection après déconnexion"
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
@@ -298,9 +1441,24 @@ msgid "Private Key"
 msgstr "Clé privée"
 
 #. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_key__private_key_pem
+msgid "Private Key Pem"
+msgstr "Clé privée (PEM)"
+
+#. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
-msgid "Generate RSA Keypair (2048-bit)"
-msgstr "Générer une paire RSA (2048 bits)"
+msgid ""
+"Private key in PEM format (PKCS8, no passphrase). Restricted to System"
+" users. Do not share this value."
+msgstr ""
+"Clé privée au format PEM (PKCS8, sans phrase secrète). Réservée aux"
+" utilisateurs disposant de l'accès Système. Ne partagez pas cette valeur."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_key__private_key_pem
+msgid "Private key in PEM format (required for signing). Restrict access."
+msgstr ""
+"Clé privée au format PEM (requise pour la signature). Restreignez l'accès."
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
@@ -308,11 +1466,172 @@ msgid "Public JWK"
 msgstr "JWK public"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_scope_form
-msgid "OIDC Scope"
-msgstr "Scope OIDC"
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
+msgid ""
+"Public JWK JSON. Auto-populated when a keypair is generated. Share this with"
+" relying parties if they need to pre-load the key instead of fetching the"
+" JWKS endpoint."
+msgstr ""
+"JSON du JWK public. Rempli automatiquement lorsqu'une paire de clés est"
+" générée. Partagez-le avec les relying parties si elles doivent précharger"
+" la clé au lieu d'interroger le point de terminaison JWKS."
 
 #. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_key__public_jwk
+msgid "Public Jwk"
+msgstr "JWK public"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_tree
+msgid "Public SPA"
+msgstr "SPA publique"
+
+#. module: odoo_oidc_provider
+#. odoo-python
+#: code:addons/odoo_oidc_provider/models/oauth_client.py:0
+msgid "Public SPA clients cannot be confidential."
+msgstr "Les clients SPA publics ne peuvent pas être confidentiels."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid "Quick Setup Guide"
+msgstr "Guide de démarrage rapide"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields.selection,name:odoo_oidc_provider.selection__auth_oidc_key__alg__rs256
+msgid "RS256"
+msgstr "RS256"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields.selection,name:odoo_oidc_provider.selection__auth_oidc_key__kty__rsa
+msgid "RSA"
+msgstr "RSA"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_token__grant_id
+msgid ""
+"Random identifier shared by all tokens that go back to the same sign-in, so"
+" that they can be revoked together."
+msgstr ""
+"Identifiant aléatoire partagé par tous les tokens qui remontent à la même"
+" connexion, afin qu'ils puissent être révoqués ensemble."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid "Rate Limits"
+msgstr "Limites de débit"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.constraint,message:odoo_oidc_provider.constraint_auth_oidc_rate_limit_auth_oidc_rate_limit_key_window_unique
+msgid "Rate limit window already exists."
+msgstr "Cette fenêtre de limite de débit existe déjà."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__code_value
+msgid "Raw Code"
+msgstr "Code en clair"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__token_value
+msgid "Raw Token"
+msgstr "Token en clair"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_authorization_code__code_value
+msgid "Raw authorization code, only available in-memory after creation."
+msgstr ""
+"Code d'autorisation en clair, disponible uniquement en mémoire après la"
+" création."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_token__token_value
+msgid "Raw token value, only available in-memory after creation."
+msgstr ""
+"Valeur du token en clair, disponible uniquement en mémoire après la"
+" création."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "Redirect URIs"
+msgstr "URIs de redirection"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__redirect_uri
+msgid "Redirect Uri"
+msgstr "URI de redirection"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__redirect_uri_explicit
+msgid "Redirect Uri Explicit"
+msgstr "URI de redirection explicite"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__redirect_uris
+msgid "Redirect Uris"
+msgstr "URIs de redirection"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid "Refresh"
+msgstr "Actualiser"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields.selection,name:odoo_oidc_provider.selection__auth_oidc_token__token_type__refresh
+msgid "Refresh Token"
+msgstr "Token de rafraîchissement"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid "Refresh Token Lifetime Limit"
+msgstr "Limite de durée de vie des tokens de rafraîchissement"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__refresh_token_max_days
+msgid "Refresh token lifetime limit (days)"
+msgstr "Limite de durée de vie des tokens de rafraîchissement (jours)"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid ""
+"Refresh tokens are valid for 30 days and are replaced on every use.\n"
+"                            This limits how long one sign-in can be kept"
+" alive that way; afterwards\n"
+"                            the user has to sign in again. Values below 1"
+" mean 90 days."
+msgstr ""
+"Les tokens de rafraîchissement sont valables 30 jours et sont remplacés à"
+" chaque utilisation. Ce paramètre limite la durée pendant laquelle une même"
+" connexion peut être ainsi prolongée ; ensuite, l'utilisateur doit se"
+" reconnecter. Les valeurs inférieures à 1 correspondent à 90 jours."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.actions.act_window,help:odoo_oidc_provider.action_auth_oidc_clients
+msgid "Register your first OIDC client"
+msgstr "Enregistrez votre premier client OIDC"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_res_config_settings__require_https
+msgid "Reject non-HTTPS calls to OIDC endpoints."
+msgstr "Rejeter les appels non HTTPS aux points de terminaison OIDC."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid ""
+"Reject requests to OIDC endpoints that do not use HTTPS.\n"
+"                            Recommended for production. Requires Odoo to run"
+" behind a proxy\n"
+"                            that sets <code>X-Forwarded-Proto: https</code>"
+" with\n"
+"                            <code>proxy_mode = True</code> in"
+" <code>odoo.conf</code>."
+msgstr ""
+"Rejeter les requêtes vers les points de terminaison OIDC qui n'utilisent pas"
+" HTTPS. Recommandé en production. Nécessite qu'Odoo fonctionne derrière un"
+" proxy qui définit <code>X-Forwarded-Proto: https</code>, avec"
+" <code>proxy_mode = True</code> dans <code>odoo.conf</code>."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__require_https
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
 msgid "Require HTTPS"
 msgstr "Exiger HTTPS"
@@ -323,39 +1642,18 @@ msgid "Require PKCE S256"
 msgstr "Exiger PKCE S256"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
-msgid "Allow all scopes when unset"
-msgstr "Autoriser tous les scopes si non défini"
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "Revoke All Sessions"
+msgstr "Révoquer toutes les sessions"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
-msgid "Global Consent Page CSS"
-msgstr "CSS global pour la page de consentement"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
-msgid "Rate Limits"
-msgstr "Limites de débit"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
-msgid "Authorize endpoint"
-msgstr "Point de terminaison d'autorisation"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
-msgid "Token endpoint"
-msgstr "Point de terminaison token"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
-msgid "Userinfo endpoint"
-msgstr "Point de terminaison userinfo"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
-msgid "Introspect endpoint"
-msgstr "Point de terminaison d'introspection"
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"Revoke all tokens, authorization codes, and consents for this client? All"
+" active sessions will be terminated immediately."
+msgstr ""
+"Révoquer tous les tokens, codes d'autorisation et consentements pour ce"
+" client ? Toutes les sessions actives seront immédiatement terminées."
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
@@ -363,47 +1661,335 @@ msgid "Revoke endpoint"
 msgstr "Point de terminaison de révocation"
 
 #. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__rate_limit_revoke_limit
+msgid "Revoke limit"
+msgstr "Limite révocation"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__rate_limit_revoke_window
+msgid "Revoke window (sec)"
+msgstr "Fenêtre révocation (s)"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__rotated_at
+msgid "Rotated At"
+msgstr "Remplacé le"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields.selection,name:odoo_oidc_provider.selection__auth_oidc_authorization_code__code_challenge_method__s256
+msgid "S256"
+msgstr "S256"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_authorization_code__code
+msgid "SHA-256 hash of the code."
+msgstr "Hachage SHA-256 du code."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid "Scheduler Status"
+msgstr "État du planificateur"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__scope
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_consent__scope_ids
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__scope_ids
+msgid "Scope"
+msgstr "Scope"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_dashboard__scope_count
+msgid "Scope Count"
+msgstr "Nombre de scopes"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.constraint,message:odoo_oidc_provider.constraint_auth_oidc_scope_auth_oidc_scope_name_unique
+msgid "Scope name must be unique."
+msgstr "Le nom du scope doit être unique."
+
+#. module: odoo_oidc_provider
+#: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_scopes
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid "Scopes"
+msgstr "Scopes"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"Scopes this client may request. Scopes not listed here are filtered out;\n"
+"                                    if nothing remains (or"
+" <code>openid</code> itself is filtered) the request is rejected with"
+" <code>invalid_scope</code>.\n"
+"                                    If empty, <strong>all scope requests are"
+" denied</strong> (unless <em>Allow all scopes when unset</em> is enabled in"
+" Settings — not recommended)."
+msgstr ""
+"Scopes que ce client peut demander. Les scopes non listés ici sont filtrés ;"
+" s'il n'en reste aucun (ou si <code>openid</code> lui-même est filtré), la"
+" demande est rejetée avec <code>invalid_scope</code>. Si vide,"
+" <strong>toutes les demandes de scope sont refusées</strong> (sauf si"
+" <em>Autoriser tous les scopes si non défini</em> est activé dans les"
+" Paramètres — déconseillé)."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_secret_reveal__secret
+msgid "Secret"
+msgstr "Secret"
+
+#. module: odoo_oidc_provider
+#: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_security
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "Security"
+msgstr "Sécurité"
+
+#. module: odoo_oidc_provider
+#. odoo-python
+#: code:addons/odoo_oidc_provider/models/oauth_client.py:0
+msgid "Select at least one group that may sign in."
+msgstr "Sélectionnez au moins un groupe autorisé à se connecter."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_token__rotated_at
+msgid ""
+"Set on a refresh token once it has been exchanged for a new one. It is kept"
+" until it expires to recognise a later reuse."
+msgstr ""
+"Défini sur un token de rafraîchissement une fois qu'il a été échangé contre"
+" un nouveau. Celui-ci est conservé jusqu'à son expiration afin de"
+" reconnaître une réutilisation ultérieure."
+
+#. module: odoo_oidc_provider
+#: model:ir.ui.menu,name:odoo_oidc_provider.menu_auth_oidc_settings
+msgid "Settings"
+msgstr "Paramètres"
+
+#. module: odoo_oidc_provider
+#: model:ir.module.module,summary:base.module_odoo_oidc_provider
+msgid ""
+"Sign in to other applications with your Odoo account: Odoo as OpenID Connect"
+" (OIDC) and OAuth 2.0 identity provider for single sign-on (SSO)"
+msgstr ""
+"Connectez-vous à d'autres applications avec votre compte Odoo : Odoo comme"
+" fournisseur d'identité OpenID Connect (OIDC) et OAuth 2.0 pour"
+" l'authentification unique (SSO)"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields.selection,name:odoo_oidc_provider.selection__auth_oidc_key__use__sig
+msgid "Signature"
+msgstr "Signature"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid "Signing Keys"
+msgstr "Clés de signature"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
+msgid ""
+"Signing algorithm. RS256 (RSA + SHA-256) is recommended — provides"
+" asymmetric verification so clients never need the private key."
+msgstr ""
+"Algorithme de signature. RS256 (RSA + SHA-256) est recommandé — il permet"
+" une vérification asymétrique, de sorte que les clients n'ont jamais besoin"
+" de la clé privée."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_client__auto_consent
+msgid "Skip consent screen for this client unless prompt=consent is used."
+msgstr ""
+"Ignorer la page de consentement pour ce client, sauf si prompt=consent est"
+" utilisé."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"Skip the user consent screen for this client. Suitable for first-party"
+" applications where the user implicitly trusts the app. The consent screen"
+" is still shown if prompt=consent is requested."
+msgstr ""
+"Ignorer la page de consentement de l'utilisateur pour ce client. Convient"
+" aux applications internes auxquelles l'utilisateur fait implicitement"
+" confiance. La page de consentement reste affichée si prompt=consent est"
+" demandé."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_authorization_code__amr
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_token__amr
+msgid "Space-delimited authentication method references (RFC 8176)."
+msgstr ""
+"Références des méthodes d'authentification, séparées par des espaces (RFC"
+" 8176)."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_authorization_code__scope
+msgid "Space-delimited scopes."
+msgstr "Scopes séparés par des espaces."
+
+#. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
-msgid "requests per"
-msgstr "requêtes par"
+msgid ""
+"Stable <code>https</code> URL published as <code>issuer</code> in\n"
+"                            <code>/.well-known/openid-configuration</code>"
+" and as <code>iss</code>\n"
+"                            in every ID token. All endpoint URLs are derived"
+" from it.\n"
+"                            Leave empty to fall back to"
+" <code>web.base.url</code> — Odoo rewrites\n"
+"                            that parameter on admin login unless"
+" <code>web.base.url.freeze</code>\n"
+"                            is set, which silently breaks every relying"
+" party."
+msgstr ""
+"URL <code>https</code> stable publiée comme <code>issuer</code> dans"
+" <code>/.well-known/openid-configuration</code> et comme <code>iss</code>"
+" dans chaque ID Token. Toutes les URLs des points de terminaison en sont"
+" dérivées. Laissez vide pour utiliser <code>web.base.url</code> à la place —"
+" sauf si <code>web.base.url.freeze</code> est défini, Odoo réécrit ce"
+" paramètre à la connexion d'un administrateur, ce qui casse silencieusement"
+" toutes les relying parties."
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
-msgid "OIDC Events"
-msgstr "Événements OIDC"
+#: model:ir.model.fields,help:odoo_oidc_provider.field_res_config_settings__issuer
+msgid ""
+"Stable https URL published as 'issuer' in the discovery document and as"
+" 'iss' in ID tokens, e.g. https://odoo.example.com. Leave empty to fall back"
+" to web.base.url — note that Odoo rewrites web.base.url on admin login"
+" unless web.base.url.freeze is set, which can silently break all relying"
+" parties."
+msgstr ""
+"URL https stable publiée comme « issuer » dans le document de découverte et"
+" comme « iss » dans les ID Tokens, p. ex. https://odoo.example.com. Laissez"
+" vide pour utiliser web.base.url à la place — notez que, sauf si"
+" web.base.url.freeze est défini, Odoo réécrit web.base.url à la connexion"
+" d'un administrateur, ce qui peut casser silencieusement toutes les relying"
+" parties."
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_tree
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"Targets allowed for <code>post_logout_redirect_uri</code> at the end_session"
+" endpoint.\n"
+"                                    One URI per line, <strong>exact string"
+" match</strong>. If empty, logout never redirects."
+msgstr ""
+"Cibles autorisées pour <code>post_logout_redirect_uri</code> au point de"
+" terminaison end_session. Une URI par ligne, <strong>correspondance exacte"
+" de la chaîne</strong>. Si vide, la déconnexion ne redirige jamais."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"The API must check signature (JWKS), issuer, expiry, the header\n"
+"                                    <code>typ: at+jwt</code> and that"
+" <code>aud</code> is its own identifier.\n"
+"                                    An API that only checks the signature"
+" would also accept ID tokens.\n"
+"                                    A revoked token stays verifiable until"
+" it expires (at most one hour);\n"
+"                                    use the introspection endpoint where"
+" that matters."
+msgstr ""
+"L'API doit vérifier la signature (JWKS), l'issuer, l'expiration, l'en-tête"
+" <code>typ: at+jwt</code> et que <code>aud</code> est bien son propre"
+" identifiant. Une API qui ne vérifie que la signature accepterait aussi des"
+" ID Tokens. Un token révoqué reste vérifiable jusqu'à son expiration (au"
+" plus une heure) ; utilisez le point de terminaison d'introspection lorsque"
+" c'est important."
+
+#. module: odoo_oidc_provider
+#. odoo-python
+#: code:addons/odoo_oidc_provider/models/oauth_client.py:0
+msgid ""
+"The access token audience must not be the client ID of an application: use"
+" the identifier of the API, e.g. its URL."
+msgstr ""
+"L'audience du token d'accès ne doit pas être l'ID client d'une application :"
+" utilisez l'identifiant de l'API, p. ex. son URL."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"The public client identifier included in all OAuth2 requests. Must be"
+" unique. Can be a human-readable slug (e.g. my-app) or a UUID."
+msgstr ""
+"L'identifiant public du client, inclus dans toutes les requêtes OAuth2. Doit"
+" être unique. Peut être un nom court lisible (p. ex. my-app) ou un UUID."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_scope_form
+msgid ""
+"The scope identifier sent in OAuth2 requests (e.g. openid, profile, email)."
+" Must be unique and lowercase."
+msgstr ""
+"L'identifiant du scope envoyé dans les requêtes OAuth2 (p. ex. openid,"
+" profile, email). Doit être unique et en minuscules."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
+msgid ""
+"This JSON object is the public portion of the signing key, exposed at\n"
+"                                    <code>/.well-known/jwks.json</code>.\n"
+"                                    It is auto-derived from the private key"
+" when a keypair is generated."
+msgstr ""
+"Cet objet JSON est la partie publique de la clé de signature, exposée sur"
+" <code>/.well-known/jwks.json</code>. Il est dérivé automatiquement de la"
+" clé privée lorsqu'une paire de clés est générée."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.consent_page
+msgid "This application will be able to:"
+msgstr "Cette application pourra :"
+
+#. module: odoo_oidc_provider
+#. odoo-python
+#: code:addons/odoo_oidc_provider/models/oauth_client.py:0
+msgid ""
+"This client ID is used as the access token audience of another application."
+msgstr ""
+"Cet ID client est utilisé comme audience du token d'accès d'une autre"
+" application."
+
+#. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
-msgid "Event Type"
-msgstr "Type d'événement"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_tree
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
-msgid "Client"
-msgstr "Client"
+msgid "Timestamp"
+msgstr "Horodatage"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_tree
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
-msgid "User"
-msgstr "Utilisateur"
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__token
+msgid "Token"
+msgstr "Token"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_tree
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
-msgid "IP Address"
-msgstr "Adresse IP"
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_dashboard_form
+msgid "Token Cleanup"
+msgstr "Nettoyage des tokens"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
-msgid "Authorization Codes"
-msgstr "Codes d'autorisation"
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__token_type
+msgid "Token Type"
+msgstr "Type de token"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid "Token endpoint"
+msgstr "Point de terminaison token"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__rate_limit_token_limit
+msgid "Token limit"
+msgstr "Limite token"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.constraint,message:odoo_oidc_provider.constraint_auth_oidc_token_auth_oidc_token_unique
+msgid "Token value must be unique."
+msgstr "La valeur du token doit être unique."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__rate_limit_token_window
+msgid "Token window (sec)"
+msgstr "Fenêtre token (s)"
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
@@ -416,92 +2002,195 @@ msgid "Tokens Revoked"
 msgstr "Tokens révoqués"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
-msgid "Consent Denied"
-msgstr "Consentement refusé"
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
+msgid ""
+"Unique key identifier published in the JWKS endpoint. Auto-generated from"
+" random bytes if left empty at creation."
+msgstr ""
+"Identifiant unique de la clé publié au point de terminaison JWKS. Généré"
+" automatiquement à partir d'octets aléatoires s'il est laissé vide à la"
+" création."
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
-msgid "Group By"
-msgstr "Grouper par"
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_key_form
+msgid "Usage"
+msgstr "Utilisation"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
-msgid "Date"
-msgstr "Date"
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_key__use
+msgid "Use"
+msgstr "Utilisation"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_tree
-msgid "OIDC Audit Events"
-msgstr "Événements d'audit OIDC"
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__used
+msgid "Used"
+msgstr "Utilisé"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_tree
+#: model:ir.model,name:odoo_oidc_provider.model_res_users
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_authorization_code__user_id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_consent__user_id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_event__user_id
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_token__user_id
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
-msgid "Timestamp"
-msgstr "Horodatage"
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_search
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_tree
+msgid "User"
+msgstr "Utilisateur"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_tree
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_event__user_agent
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
-msgid "Event"
-msgstr "Événement"
-
-#. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_tree
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
 msgid "User Agent"
 msgstr "Agent utilisateur"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
-msgid "OIDC Audit Event"
-msgstr "Événement d'audit OIDC"
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid "Userinfo endpoint"
+msgstr "Point de terminaison userinfo"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
-msgid "Details"
-msgstr "Détails"
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__rate_limit_userinfo_limit
+msgid "Userinfo limit"
+msgstr "Limite userinfo"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_event_form
-msgid "Context"
-msgstr "Contexte"
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_res_config_settings__rate_limit_userinfo_window
+msgid "Userinfo window (sec)"
+msgstr "Fenêtre userinfo (s)"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.action_auth_oidc_clients
-msgid "Register your first OIDC client"
-msgstr "Enregistrez votre premier client OIDC"
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"Users outside this selection are refused at sign-in, and tokens already"
+" issued\n"
+"                                    to them stop working. Deactivated users"
+" are always refused."
+msgstr ""
+"Les utilisateurs hors de cette sélection sont refusés à la connexion, et les"
+" tokens qui leur ont déjà été émis cessent de fonctionner. Les utilisateurs"
+" désactivés sont toujours refusés."
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.action_auth_oidc_clients
-msgid "Each application that uses Odoo for authentication needs a client record. Set exact redirect URIs and assign the scopes the application is allowed to request."
-msgstr "Chaque application utilisant Odoo pour l'authentification nécessite un enregistrement client. Définissez des URIs de redirection exactes et attribuez les scopes que l'application est autorisée à demander."
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid ""
+"When a client has no <em>Allowed Scopes</em> configured, grant all\n"
+"                            requested scopes instead of denying them."
+" <strong>Not recommended</strong>\n"
+"                            — the default-deny behavior is more secure."
+msgstr ""
+"Lorsqu'un client n'a pas de <em>Scopes autorisés</em> configurés, accorder"
+" tous les scopes demandés au lieu de les refuser."
+" <strong>Déconseillé</strong> — le refus par défaut est plus sûr."
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.action_auth_oidc_keys
-msgid "Create a signing key"
-msgstr "Créez une clé de signature"
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_token__grant_started_at
+msgid ""
+"When the sign-in this token goes back to was completed. Refresh tokens carry"
+" it over on rotation; no token outlives this moment by more than the"
+" configured refresh-token lifetime limit."
+msgstr ""
+"Moment où la connexion à laquelle remonte ce token a été effectuée. Les"
+" tokens de rafraîchissement le reprennent lors de la rotation ; aucun token"
+" ne survit à ce moment au-delà de la limite de durée de vie configurée pour"
+" les tokens de rafraîchissement."
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.action_auth_oidc_keys
-msgid "At least one active RSA signing key is required before any ID Tokens can be issued. Use Generate RSA Keypair in the key form to create one."
-msgstr "Au moins une clé de signature RSA active est requise avant qu'un ID Token puisse être émis. Utilisez Générer une paire RSA dans le formulaire de clé pour en créer une."
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_authorization_code__auth_time
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_token__auth_time
+msgid "When the user's browser session signed in."
+msgstr "Moment où la session de navigateur de l'utilisateur a été connectée."
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.action_auth_oidc_events
-msgid "No events recorded yet"
-msgstr "Aucun événement enregistré"
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_authorization_code__redirect_uri_explicit
+msgid ""
+"Whether the client sent redirect_uri in the authorization request. If so,"
+" RFC 6749 §4.1.3 requires the identical value at the token endpoint."
+msgstr ""
+"Indique si le client a envoyé redirect_uri dans la demande d'autorisation."
+" Si c'est le cas, la RFC 6749 §4.1.3 exige la valeur identique au point de"
+" terminaison token."
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.action_auth_oidc_events
-msgid "OIDC operations (token issuance, revocation, consent decisions, etc.) are recorded here with timestamp, client, user, and IP address."
-msgstr "Les opérations OIDC (émission de token, révocation, décisions de consentement, etc.) sont enregistrées ici avec l'horodatage, le client, l'utilisateur et l'adresse IP."
+#: model:ir.model.fields,help:odoo_oidc_provider.field_auth_oidc_client__access_mode
+msgid ""
+"Which Odoo users may sign in to this application. Checked when a sign-in is"
+" authorized and again whenever a token is used or refreshed."
+msgstr ""
+"Utilisateurs Odoo autorisés à se connecter à cette application. Vérifié"
+" lorsqu'une connexion est autorisée, puis à chaque utilisation ou"
+" rafraîchissement d'un token."
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_client__access_mode
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "Who May Sign In"
+msgstr "Qui peut se connecter"
+
+#. module: odoo_oidc_provider
+#: model:ir.model.fields,field_description:odoo_oidc_provider.field_auth_oidc_rate_limit__window_start
+msgid "Window Start"
+msgstr "Début de la fenêtre"
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.consent_page
-msgid "Authorization Request"
-msgstr "Demande d'autorisation"
+msgid "Your consent is stored and can be revoked by your administrator."
+msgstr ""
+"Votre consentement est enregistré et peut être révoqué par votre"
+" administrateur."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.reauth_confirm_page
+msgid "Your current session will be ended for this."
+msgstr "Pour cela, il sera mis fin à votre session actuelle."
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.reauth_confirm_page
+msgid "asks you to sign in again."
+msgstr "vous demande de vous reconnecter."
+
+#. module: odoo_oidc_provider
+#. odoo-python
+#: code:addons/odoo_oidc_provider/models/oauth_authorization.py:0
+msgid "cryptography package is required for RSA generation: %s"
+msgstr "Le paquet cryptography est requis pour la génération RSA : %s"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid "days"
+msgstr "jours"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "https://api.example.com"
+msgstr "https://api.example.com"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid ""
+"https://app.example.com/callback\n"
+"https://app.example.com/silent-renew\n"
+"http://localhost:3000/callback  (dev only)"
+msgstr ""
+"https://app.example.com/callback\n"
+"https://app.example.com/silent-renew\n"
+"http://localhost:3000/callback  (dév. uniquement)"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "https://app.example.com/logged-out"
+msgstr "https://app.example.com/logged-out"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_settings
+msgid "https://odoo.example.com"
+msgstr "https://odoo.example.com"
+
+#. module: odoo_oidc_provider
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.logout_confirm_page
+msgid "is asking to end your session."
+msgstr "demande à mettre fin à votre session."
 
 #. module: odoo_oidc_provider
 #: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.consent_page
@@ -509,31 +2198,11 @@ msgid "is requesting access to your account"
 msgstr "demande l'accès à votre compte"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.consent_page
-msgid "Client ID:"
-msgstr "ID client :"
+#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.view_auth_oidc_client_form
+msgid "my-app or a UUID"
+msgstr "my-app ou un UUID"
 
 #. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.consent_page
-msgid "This application will be able to:"
-msgstr "Cette application pourra :"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.consent_page
-msgid "No specific permissions requested."
-msgstr "Aucune autorisation spécifique demandée."
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.consent_page
-msgid "Allow Access"
-msgstr "Autoriser l'accès"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.consent_page
-msgid "Deny"
-msgstr "Refuser"
-
-#. module: odoo_oidc_provider
-#: model_terms:ir.ui.view,arch_db:odoo_oidc_provider.consent_page
-msgid "Your consent is stored and can be revoked by your administrator."
-msgstr "Votre consentement est enregistré et peut être révoqué par votre administrateur."
+#: model:ir.model.fields.selection,name:odoo_oidc_provider.selection__auth_oidc_authorization_code__code_challenge_method__plain
+msgid "plain"
+msgstr "plain"
