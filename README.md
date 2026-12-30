@@ -39,7 +39,7 @@ on each branch. The manifest version starts with the Odoo series
    As a git submodule of an Odoo.sh project the folder is added by itself.
 2. Install `requirements.txt` (`PyJWT`). Odoo.sh installs it from the
    submodule by itself.
-3. Install **Odoo OIDC Provider** from Apps.
+3. Install **OpenID Connect Provider** from Apps.
 4. *Settings → OIDC Provider → Configuration → Settings*: set the
    **Issuer URL** (e.g. `https://odoo.example.com`).
 5. *Configuration → Keys*: generate an RSA key pair.
@@ -134,6 +134,8 @@ every branch (`.github/workflows/ci.yml`).
 Further reading: `docs/architecture.md`, `docs/security.md`, `docs/scopes.md`.
 
 ## Support
+
+Questions, or help with the setup: [fw@woehrl.biz](mailto:fw@woehrl.biz).
 
 If this module is useful to you, you can support its development:
 

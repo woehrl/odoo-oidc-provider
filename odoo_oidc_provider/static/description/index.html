@@ -1,0 +1,137 @@
+<section class="container py-5">
+    <div class="text-center">
+        <h1 style="color:#875A7B; font-weight:700;">One Odoo login for all your applications</h1>
+        <p class="lead mt-3">
+            This module turns Odoo into an OpenID Connect and OAuth 2.0 identity provider.
+            Your wiki, your customer portal or your own web application sends its users to Odoo to sign in.
+        </p>
+        <p class="text-muted">Free and open source (LGPL-3). Odoo Community and Enterprise, on your own server or on Odoo.sh.</p>
+        <img class="img-fluid mt-3" src="flow.png" alt="The application sends the user to Odoo, the user signs in and agrees, the application receives signed tokens"/>
+    </div>
+</section>
+
+<section class="container py-4">
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <h4 style="color:#875A7B;">One account per person</h4>
+            <p>People use the Odoo login they already have. Deactivate the user in Odoo and the tokens issued to them stop working.</p>
+        </div>
+        <div class="col-md-4 mb-4">
+            <h4 style="color:#875A7B;">You decide who gets in</h4>
+            <p>Per application: internal users only, all users including portal, or the members of chosen Odoo groups.</p>
+        </div>
+        <div class="col-md-4 mb-4">
+            <h4 style="color:#875A7B;">Standard protocols</h4>
+            <p>Authorization Code flow with PKCE, discovery document and published signing keys, so that common OpenID Connect libraries can connect.</p>
+        </div>
+    </div>
+</section>
+
+<section class="container py-4">
+    <h2 class="text-center" style="color:#875A7B;">Register an application in one form</h2>
+    <p class="text-center">Exact redirect addresses, allowed scopes, who may sign in, and opaque or JWT access tokens.</p>
+    <img class="img-fluid border" src="screenshot_client.png" alt="Form of a registered application"/>
+</section>
+
+<section class="container py-4">
+    <h2 class="text-center" style="color:#875A7B;">All applications at a glance</h2>
+    <p class="text-center">Web applications with a client secret, single-page and mobile applications without one.</p>
+    <img class="img-fluid border" src="screenshot_clients.png" alt="List of registered applications"/>
+</section>
+
+<section class="container py-4">
+    <h2 class="text-center" style="color:#875A7B;">Safe settings from the start</h2>
+    <p class="text-center">HTTPS and PKCE with S256 are required unless you switch them off. Request limits apply to every OAuth endpoint.</p>
+    <img class="img-fluid border" src="screenshot_settings.png" alt="Settings of the identity provider"/>
+</section>
+
+<section class="container py-4">
+    <h2 class="text-center" style="color:#875A7B;">See what happened</h2>
+    <p class="text-center">The audit log records issued codes and tokens, refusals and logouts with IP address and browser. Entries are deleted after 180 days, or after the period you set.</p>
+    <img class="img-fluid border" src="screenshot_events.png" alt="Audit log"/>
+</section>
+
+<section class="container py-4">
+    <h2 class="text-center" style="color:#875A7B;">Features</h2>
+    <div class="row mt-3">
+        <div class="col-md-6">
+            <ul>
+                <li>Authorization Code flow with PKCE, required for every application</li>
+                <li>Public and confidential clients</li>
+                <li>ID tokens signed with RS256</li>
+                <li>Access tokens, opaque or as JWT</li>
+                <li>Refresh tokens that change on every use, with detection of reuse</li>
+                <li>Logout with return to a registered address</li>
+            </ul>
+        </div>
+        <div class="col-md-6">
+            <ul>
+                <li>Scopes: openid, profile, email, org, groups, address, phone, preferences</li>
+                <li>Endpoints for user info, token introspection and revocation</li>
+                <li>Signing keys created in Odoo and replaced without downtime</li>
+                <li>Client secrets and tokens stored as hashes only</li>
+                <li>Audit log and request limits</li>
+                <li>User interface in English and ten more languages</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="container py-4">
+    <h2 class="text-center" style="color:#875A7B;">Setup in three steps</h2>
+    <div class="row mt-3">
+        <div class="col-md-4 mb-3">
+            <h4>1. Prepare</h4>
+            <p>Install the Python package <code>PyJWT</code> on the server, then install this module. Enter the public https address of your Odoo as issuer URL.</p>
+        </div>
+        <div class="col-md-4 mb-3">
+            <h4>2. Register</h4>
+            <p>Generate a signing key with one click. Add your application with its redirect address and the scopes it may request.</p>
+        </div>
+        <div class="col-md-4 mb-3">
+            <h4>3. Connect</h4>
+            <p>Give the application your discovery address:<br/><code>https://your-odoo/.well-known/openid-configuration</code></p>
+        </div>
+    </div>
+</section>
+
+<section class="container py-4">
+    <h2 class="text-center" style="color:#875A7B;">What you need, and what it does not do</h2>
+    <div class="row mt-3">
+        <div class="col-md-6">
+            <h4>Requirements</h4>
+            <ul>
+                <li>Odoo on your own server or on Odoo.sh. Odoo Online does not accept modules with Python code.</li>
+                <li>The Python package <code>PyJWT</code>, version 2.8 or later</li>
+                <li>HTTPS. Behind a reverse proxy, set <code>proxy_mode = True</code></li>
+            </ul>
+        </div>
+        <div class="col-md-6">
+            <h4>Not included</h4>
+            <ul>
+                <li>Signing in to Odoo with an external account. This module works the other way round.</li>
+                <li>SAML</li>
+                <li>Implicit, hybrid, client credentials, password and device flows</li>
+                <li><code>prompt=none</code> and dynamic client registration</li>
+                <li>Notifying other applications of a logout</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="container py-4">
+    <h2 class="text-center" style="color:#875A7B;">Questions</h2>
+    <h5 class="mt-4">Does the module send data to an outside service?</h5>
+    <p>No. Only the applications you register receive data, limited to the scopes you allow them.</p>
+    <h5 class="mt-4">Can portal users sign in to an application?</h5>
+    <p>Yes, if you allow it for that application. The default is internal users only.</p>
+    <h5 class="mt-4">Which e-mail address does an application receive?</h5>
+    <p>The login of the user, if it is an e-mail address. Users can change the address of their contact themselves, so that one is never passed on as their identity.</p>
+    <h5 class="mt-4">Does two-factor authentication in Odoo still apply?</h5>
+    <p>Yes. The sign-in is Odoo's own, and the ID token reports how the user signed in.</p>
+</section>
+
+<section class="container py-5 text-center">
+    <h2 style="color:#875A7B;">Contact</h2>
+    <p>Questions, a bug, or help with connecting an application: <a href="mailto:fw@woehrl.biz">fw@woehrl.biz</a></p>
+</section>
