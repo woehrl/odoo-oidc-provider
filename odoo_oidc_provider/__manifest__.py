@@ -4,6 +4,7 @@
     "icon": "/odoo_oidc_provider/static/description/icon.png",
     "version": "19.0.1.9.1",
     "author": "Florian Wöhrl",
+    "website": "https://github.com/woehrl/odoo-oidc-provider",
     "support": "fw@woehrl.biz",
     "license": "LGPL-3",
     "category": "Authentication",
